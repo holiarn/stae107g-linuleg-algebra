@@ -21,11 +21,17 @@ import {
   tintedBadgeStyle,
 } from '../utils/graphTheme';
 
-/** Shared classes for coloured floating 3D badges (colour applied inline). */
-function badgeClass(dark: boolean, extra: string): string {
-  return `pointer-events-none select-none whitespace-nowrap rounded-md ${extra} text-xs font-semibold shadow-sm border ${
-    dark ? 'bg-slate-950/85 border-slate-700/80' : ''
-  }`;
+/**
+ * Compact badge sizing shared by every floating 3D label (subspaces, planes,
+ * vectors, points, axes) — the eigenspace-label size: small enough not to
+ * crowd the scene, large enough for subscripts and math symbols.
+ */
+const BADGE_BASE =
+  'pointer-events-none select-none whitespace-nowrap rounded-md border shadow-sm text-[11px] px-1.5 py-0.5 leading-tight font-semibold';
+
+/** Coloured badge (colour applied inline via `tintedBadgeStyle`). */
+function badgeClass(dark: boolean): string {
+  return `${BADGE_BASE} ${dark ? 'bg-slate-950/85 border-slate-700/80' : ''}`;
 }
 
 /**
@@ -277,7 +283,7 @@ const DraggableVectorTip3D: React.FC<DraggableVectorTip3DProps> = ({
       {dragging && (
         <Html position={[0, 0.42, 0]} center distanceFactor={9} zIndexRange={[20, 0]}>
           <div
-            className={`pointer-events-none select-none whitespace-nowrap rounded-md px-2 py-0.5 font-mono text-xs font-bold shadow-md border ${
+            className={`pointer-events-none select-none whitespace-nowrap rounded-md px-1.5 py-0.5 leading-tight font-mono text-[11px] font-bold shadow-md border ${
               dark
                 ? 'bg-slate-950/95 border-slate-700'
                 : 'bg-white/95 border-slate-300'
@@ -404,7 +410,7 @@ const Arrow3D: React.FC<{
               zIndexRange={[10, 0]}
             >
               <div
-                className={badgeClass(dark, 'px-1.5 py-0.5')}
+                className={badgeClass(dark)}
                 style={tintedBadgeStyle(spec.color, dark)}
               >
                 <MathTex tex={spec.texLabel} />
@@ -524,7 +530,7 @@ const SubspacePlane3D: React.FC<{ spec: Plane3DSpec; dark: boolean }> = ({
           zIndexRange={[10, 0]}
         >
           <div
-            className={badgeClass(dark, 'px-2 py-0.5')}
+            className={badgeClass(dark)}
             style={tintedBadgeStyle(spec.color, dark)}
           >
             <MathTex tex={spec.texLabel} />
@@ -624,7 +630,7 @@ const InfiniteLine3D: React.FC<{ spec: Line3DSpec; dark: boolean }> = ({
           zIndexRange={[10, 0]}
         >
           <div
-            className={badgeClass(dark, 'px-2 py-0.5')}
+            className={badgeClass(dark)}
             style={tintedBadgeStyle(spec.color, dark)}
           >
             <MathTex tex={spec.texLabel} />
@@ -644,7 +650,6 @@ const CoordinateAxes3D: React.FC<{ axisLength: number; dark: boolean }> = ({
   const axisColor = dark ? '#64748b' : palette.axis;
   const axisWidth = palette.axisWidth3D;
   const labelClass = palette.neutralBadgeClass;
-  const labelPad = dark ? 'px-1 py-0.5' : 'px-1.5 py-0.5';
 
   /** Small cone arrowhead at the positive end of an axis (light mode only). */
   const axisArrow = (dir: Vec3) => {
@@ -698,7 +703,7 @@ const CoordinateAxes3D: React.FC<{ axisLength: number; dark: boolean }> = ({
       />
       {palette.axisArrows && axisArrow([1, 0, 0])}
       <Html position={mathToThree([axisLength + 0.3, 0, 0])} center distanceFactor={10}>
-        <span className={`pointer-events-none select-none rounded ${labelPad} text-[11px] border ${labelClass}`}>
+        <span className={`${BADGE_BASE} ${labelClass}`}>
           <MathTex tex="x_1" />
         </span>
       </Html>
@@ -711,7 +716,7 @@ const CoordinateAxes3D: React.FC<{ axisLength: number; dark: boolean }> = ({
       />
       {palette.axisArrows && axisArrow([0, 1, 0])}
       <Html position={mathToThree([0, axisLength + 0.3, 0])} center distanceFactor={10}>
-        <span className={`pointer-events-none select-none rounded ${labelPad} text-[11px] border ${labelClass}`}>
+        <span className={`${BADGE_BASE} ${labelClass}`}>
           <MathTex tex="x_2" />
         </span>
       </Html>
@@ -724,7 +729,7 @@ const CoordinateAxes3D: React.FC<{ axisLength: number; dark: boolean }> = ({
       />
       {palette.axisArrows && axisArrow([0, 0, 1])}
       <Html position={mathToThree([0, 0, axisLength + 0.3])} center distanceFactor={10}>
-        <span className={`pointer-events-none select-none rounded ${labelPad} text-[11px] border ${labelClass}`}>
+        <span className={`${BADGE_BASE} ${labelClass}`}>
           <MathTex tex="x_3" />
         </span>
       </Html>
@@ -749,7 +754,7 @@ const PointMarker3D: React.FC<{ spec: Point3DSpec; dark: boolean }> = ({
       {spec.texLabel && (
         <Html position={labelPos} center distanceFactor={10} zIndexRange={[10, 0]}>
           <div
-            className={badgeClass(dark, 'px-1.5 py-0.5')}
+            className={badgeClass(dark)}
             style={tintedBadgeStyle(spec.color, dark)}
           >
             <MathTex tex={spec.texLabel} />

@@ -2,6 +2,11 @@ import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { Mat2, Vec2, mulMat2Vec2, fmtNum } from '../math/linalg';
 import { getGraphPalette, adaptGraphColor, shadeColor, withAlpha } from '../utils/graphTheme';
 
+/** Compact badge metrics shared by all 2D graph labels (≈ text-[11px] px-1.5 py-0.5 leading-tight). */
+const BADGE_FONT = '600 11px Inter, system-ui, sans-serif';
+const BADGE_PAD_X = 6;
+const BADGE_HEIGHT = 18;
+
 export interface Vector2DSpec {
   from?: Vec2;
   to: Vec2;
@@ -207,18 +212,44 @@ export const Plane2D: React.FC<Plane2DProps> = ({
       ctx.fillText(text, x, y);
     };
 
-    /** Rounded label pill (light mode) tinted with the label colour. */
-    const lightPill = (x: number, y: number, bw: number, bh: number, color: string) => {
+    /**
+     * Compact graph badge — the canvas twin of the 3D `<Html>` badges
+     * (`text-[11px] px-1.5 py-0.5 leading-tight font-semibold`, rounded pill).
+     * `align: 'center'` centres the badge on (x, y); `'left'` starts it at x.
+     */
+    const drawBadge = (
+      text: string,
+      x: number,
+      y: number,
+      color: string,
+      align: 'center' | 'left' = 'center',
+      textColor?: string
+    ) => {
       ctx.save();
       ctx.shadowBlur = 0;
       ctx.setLineDash([]);
+      ctx.font = BADGE_FONT;
+      const tw = ctx.measureText(text).width;
+      const bw = tw + BADGE_PAD_X * 2;
+      const bh = BADGE_HEIGHT;
+      let bx = align === 'center' ? x - bw / 2 : x;
+      let by = y - bh / 2;
+      // Keep badges inside the canvas
+      bx = Math.min(w - bw - 2, Math.max(2, bx));
+      by = Math.min(h - bh - 2, Math.max(2, by));
+
       ctx.fillStyle = pal.labelPillFill;
-      ctx.strokeStyle = withAlpha(color, 0.45);
+      ctx.strokeStyle = dark ? 'rgba(51, 65, 85, 0.8)' : withAlpha(color, 0.45);
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(x, y, bw, bh, 5);
+      ctx.roundRect(bx, by, bw, bh, 5);
       ctx.fill();
       ctx.stroke();
+
+      ctx.fillStyle = textColor ?? (dark ? color : shadeColor(color, 0.15));
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, bx + BADGE_PAD_X, by + bh / 2 + 0.5);
       ctx.restore();
     };
 
@@ -364,7 +395,7 @@ export const Plane2D: React.FC<Plane2DProps> = ({
     }
 
     // Axis labels
-    ctx.font = 'italic 600 13px Inter, system-ui, sans-serif';
+    ctx.font = 'italic 600 12px Inter, system-ui, sans-serif';
     ctx.fillStyle = pal.axisLabel;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
@@ -472,22 +503,7 @@ export const Plane2D: React.FC<Plane2DProps> = ({
               base[0] + ux * (range * 0.72),
               base[1] + uy * (range * 0.72),
             ]);
-            ctx.shadowBlur = 0;
-            ctx.setLineDash([]);
-            ctx.font = '600 12px Inter, system-ui, sans-serif';
-            const tx = labelPos[0] + 8;
-            const ty = labelPos[1] - 8;
-            if (!dark) {
-              const m = ctx.measureText(ln.label);
-              ctx.textAlign = 'left';
-              ctx.textBaseline = 'middle';
-              lightPill(tx - 5, ty - 10, m.width + 10, 20, lnColor);
-              ctx.fillStyle = shadeColor(lnColor, 0.15);
-              ctx.fillText(ln.label, tx, ty);
-            } else {
-              ctx.fillStyle = ln.color;
-              ctx.fillText(ln.label, tx, ty);
-            }
+            drawBadge(ln.label, labelPos[0] + 8, labelPos[1] - 8, lnColor, 'left');
           }
         }
       }
@@ -565,39 +581,9 @@ export const Plane2D: React.FC<Plane2DProps> = ({
       }
 
       if (vec.label) {
-        ctx.shadowBlur = 0;
         const ux = pixelLen > 3 ? dx / pixelLen : 0.7;
         const uy = pixelLen > 3 ? dy / pixelLen : -0.7;
-        const lx = x2 + ux * 14;
-        const ly = y2 + uy * 14;
-
-        ctx.font = '700 12.5px Inter, system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        // Subtle pill backing for legibility
-        const metrics = ctx.measureText(vec.label);
-        const padX = 5;
-        const padY = 3;
-        if (dark) {
-          ctx.fillStyle = pal.labelPillFill;
-          ctx.fillRect(
-            lx - metrics.width / 2 - padX,
-            ly - 7 - padY,
-            metrics.width + padX * 2,
-            14 + padY * 2
-          );
-          ctx.fillStyle = vec.color;
-        } else {
-          lightPill(
-            lx - metrics.width / 2 - padX,
-            ly - 7 - padY,
-            metrics.width + padX * 2,
-            14 + padY * 2,
-            vecColor
-          );
-          ctx.fillStyle = shadeColor(vecColor, 0.15);
-        }
-        ctx.fillText(vec.label, lx, ly);
+        drawBadge(vec.label, x2 + ux * 15, y2 + uy * 15, vecColor);
       }
 
       ctx.restore();
@@ -628,11 +614,7 @@ export const Plane2D: React.FC<Plane2DProps> = ({
       ctx.stroke();
 
       if (pt.label) {
-        ctx.font = '600 11.5px Inter, system-ui, sans-serif';
-        ctx.fillStyle = pal.pointLabel;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'bottom';
-        haloText(pt.label, sx + r + 5, sy - 4);
+        drawBadge(pt.label, sx + r + 5, sy - 4 - BADGE_HEIGHT / 2, ac(pt.color), 'left', pal.pointLabel);
       }
       ctx.restore();
     });
@@ -670,11 +652,7 @@ export const Plane2D: React.FC<Plane2DProps> = ({
       ctx.stroke();
 
       if (handle.label && !isDragging) {
-        ctx.font = '700 11.5px Inter, system-ui, sans-serif';
-        ctx.fillStyle = pal.pointLabel;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'bottom';
-        haloText(handle.label, sx + haloR + 3, sy - 3);
+        drawBadge(handle.label, sx + haloR + 3, sy - 3 - BADGE_HEIGHT / 2, handleColor, 'left', pal.pointLabel);
       }
 
       // Floating coordinate pill while dragging
@@ -683,11 +661,11 @@ export const Plane2D: React.FC<Plane2DProps> = ({
           handle.position[1],
           2
         )})`;
-        ctx.font = '700 12px JetBrains Mono, ui-monospace, monospace';
+        ctx.font = '700 11px JetBrains Mono, ui-monospace, monospace';
         const m = ctx.measureText(pillText);
-        const padX = 8;
+        const padX = BADGE_PAD_X;
         const boxW = m.width + padX * 2;
-        const boxH = 24;
+        const boxH = BADGE_HEIGHT + 2;
         const bx = Math.min(w - boxW - 8, Math.max(8, sx - boxW / 2));
         const by = Math.max(8, sy - haloR - boxH - 8);
 

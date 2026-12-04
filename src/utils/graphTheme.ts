@@ -102,7 +102,7 @@ const DARK_PALETTE: GraphPalette = {
   minVectorWidth2D: 0,
   unitCircle: 'rgba(99, 102, 241, 0.35)',
   glowBlur: 14,
-  neutralBadgeClass: 'text-slate-300 bg-slate-900/75 border-slate-700/60',
+  neutralBadgeClass: 'text-slate-200 bg-slate-950/85 border-slate-700/80',
   labelPillFill: 'rgba(9, 13, 22, 0.78)',
   pointLabel: '#e2e8f0',
 };
