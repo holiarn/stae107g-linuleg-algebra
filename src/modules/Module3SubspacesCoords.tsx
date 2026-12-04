@@ -31,6 +31,7 @@ import { MathTex, MathText } from '../components/MathTex';
 import { ModuleShell, ExamBridgeData } from '../components/ModuleShell';
 import { ChallengeHUD, MicroChallenge } from '../components/ChallengeHUD';
 import { ColorSlider } from '../components/ColorSlider';
+import { LiveCalcCard, texCol, texMat, texNumP } from '../components/LiveCalcCard';
 import { MODULE_3_QUESTIONS } from '../data/quizzes';
 import { ModuleId, QuizScore } from '../hooks/useProgress';
 import {
@@ -673,8 +674,10 @@ export const Module3SubspacesCoords: React.FC<Module3SubspacesCoordsProps> = ({
     <ModuleShell
       moduleId="mod3"
       moduleNumber={3}
-      title="Hlutrúm, grunnar & B-hnit"
       subtitle="Prófaðu hlutrúmaskilyrðin þrjú sjónrænt í 2D og 3D, og lærðu hvernig grunnur B býr til sitt eigið skekkta hnitakerfi."
+      connectionText={
+        'Hingað til höfum við unnið í $\\mathbb{R}^n$ með staðalgrunninum. Nú **alhæfum** við: vigurrúm og hlutrúm eins og $\\text{Col } A$ og $\\text{Nul } A$ (úr Módúl 2) eru mengi sem eru lokuð undir línulegum samantektum (Módúll 1). Grunnur $\\mathcal{B}$ gefur okkur **nýtt hnitakerfi**: sami vigurinn $\\mathbf{x}$ fær ný hnit $[\\mathbf{x}]_{\\mathcal{B}}$, og fylkið $P_{\\mathcal{B}}$ þýðir á milli — það verður lykillinn að hornalínugeringu í Módúl 4.'
+      }
       coreIdeaText={
         '**Hlutrúm** $H \\subseteq V$ er hlutmengi sem hegðar sér eins og sjálfstætt vigurrúm — það verður að (1) innihalda núllvigurinn $\\mathbf{0}$, (2) vera lokað undir samlagningu ($\\mathbf{u} + \\mathbf{v} \\in H$) og (3) vera lokað undir margföldun með fastatölu ($c\\mathbf{u} \\in H$). **Grunnur** $\\mathcal{B} = \\{\\mathbf{b}_1, \\dots, \\mathbf{b}_n\\}$ er línulega óháð spannandi mengi sem leggur sitt eigið hnitakerfi yfir rúmið þar sem hver vigur fær einkvæm **$\\mathcal{B}$-hnit**.'
       }
@@ -820,7 +823,7 @@ export const Module3SubspacesCoords: React.FC<Module3SubspacesCoordsProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[560px] overflow-y-auto">
+            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[620px] overflow-y-auto">
               <div className="rounded-lg bg-white dark:bg-slate-900 p-2.5 border border-slate-200 dark:border-slate-800 text-center text-xs overflow-x-auto">
                 <MathTex tex={activeSubset.formulaTex} block />
               </div>
@@ -968,7 +971,48 @@ export const Module3SubspacesCoords: React.FC<Module3SubspacesCoordsProps> = ({
               </div>
 
               {/* Right Column: Compact Tabbed Control Panel */}
-              <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3 max-h-[560px] overflow-y-auto">
+              <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3 max-h-[620px] overflow-y-auto">
+                <LiveCalcCard
+                  caption={
+                    coordMode === 'from_xB' ? (
+                      <>
+                        Úr <MathTex tex="\mathcal{B}" />-hnitum í staðalhnit:
+                      </>
+                    ) : (
+                      <>
+                        Úr staðalhnitum í <MathTex tex="\mathcal{B}" />-hnit (leysum{' '}
+                        <MathTex tex="P_{\mathcal{B}}[\mathbf{x}]_{\mathcal{B}} = \mathbf{x}" />):
+                      </>
+                    )
+                  }
+                  lines={
+                    isBSingular
+                      ? [`\\det P_{\\mathcal{B}} = ${fmtNum(detPB, 3)} \\approx 0`]
+                      : [
+                          `\\mathbf{x} = P_{\\mathcal{B}}[\\mathbf{x}]_{\\mathcal{B}} = ${texMat(PB)}${texCol(
+                            resolvedCoords.xB
+                          )}`,
+                          `= ${texNumP(resolvedCoords.xB[0])}${texCol(b1)} + ${texNumP(
+                            resolvedCoords.xB[1]
+                          )}${texCol(b2)} = ${texCol(resolvedCoords.x)}`,
+                        ]
+                  }
+                  footer={
+                    isBSingular ? (
+                      <span className="text-rose-700 dark:text-rose-300">
+                        <MathTex tex="\mathbf{b}_1, \mathbf{b}_2" /> eru línulega háðir — ekki grunnur, svo{' '}
+                        <MathTex tex="\mathcal{B}" />-hnit eru ekki einkvæm.
+                      </span>
+                    ) : (
+                      <span className="text-slate-600 dark:text-slate-300">
+                        Dálkar <MathTex tex="P_{\mathcal{B}}" /> eru grunnvigrarnir{' '}
+                        <MathTex tex="\mathbf{b}_1, \mathbf{b}_2" />; <MathTex tex="[\mathbf{x}]_{\mathcal{B}}" /> geymir
+                        vigtirnar.
+                      </span>
+                    )
+                  }
+                />
+
                 <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-200/70 dark:bg-slate-900 p-1">
                   <button
                     onClick={() => setCoordsPanelTab('vector')}

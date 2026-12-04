@@ -19,3 +19,9 @@
   overflow-y: hidden;
   padding: 0.25rem 0;
 }
+
+/* Tight display-math spacing for compact control-column cards */
+.math-compact .katex-display {
+  margin: 0.15rem 0;
+  padding: 0.15rem 0;
+}

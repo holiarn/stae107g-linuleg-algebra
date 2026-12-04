@@ -25,6 +25,7 @@ import { MathTex, MathText } from '../components/MathTex';
 import { ModuleShell, ExamBridgeData } from '../components/ModuleShell';
 import { ChallengeHUD, MicroChallenge } from '../components/ChallengeHUD';
 import { ColorSlider } from '../components/ColorSlider';
+import { LiveCalcCard, texCol } from '../components/LiveCalcCard';
 import { MODULE_5_QUESTIONS } from '../data/quizzes';
 import { ModuleId, QuizScore } from '../hooks/useProgress';
 import {
@@ -398,9 +399,10 @@ export const Module5Ortho: React.FC<Module5OrthoProps> = ({
     <ModuleShell
       moduleId="mod5"
       moduleNumber={5}
-      title="Innfeldi, 3D ofanvarp, Gram-Schmidt & Minnstu fervik"
       subtitle="Byggðu upp rúmfræðilegt innsæi fyrir hornrétt ofanvarp í ℝ³, Gram-Schmidt reikniritið og bestu nálgun með eðlilegu jöfnunum."
-      priorityBadge
+      connectionText={
+        'Í Módúl 1 sáum við að $A\\mathbf{x} = \\mathbf{b}$ hefur enga lausn þegar $\\mathbf{b} \\notin \\text{Col } A$. Nú bætum við **lengd og $90^\\circ$ hornum** (innfeldi) við vigurrúmið og spyrjum: hver er *næsti* punktur í $W = \\text{Col } A$? Svarið er **ofanvarpið** $\\hat{\\mathbf{b}}$, og það gefur **minnstu fervika lausnina** þegar nákvæm lausn er ekki til. Gram-Schmidt smíðar svo **þverstaðlaðan grunn** (betri útgáfu af grunnunum úr Módúl 3) sem gerir ofanvörp auðreiknuð.'
+      }
       coreIdeaText={
         '**Hornrétt ofanvarp** leysir eitt mikilvægasta vandamál hagnýtrar stærðfræði: Þegar vigur $\\mathbf{b}$ liggur *ekki* í hlutrúminu $W = \\text{Col } A$ (svo jafnan $A\\mathbf{x} = \\mathbf{b}$ hefur enga lausn), finnum við punktinn $\\hat{\\mathbf{b}} \\in W$ sem er **næstur** $\\mathbf{b}$ með því að láta skekkjuvigurinn $\\mathbf{z} = \\mathbf{b} - \\hat{\\mathbf{b}}$ standa $90^\\circ$ hornrétt á sléttuna $W$.'
       }
@@ -568,7 +570,32 @@ export const Module5Ortho: React.FC<Module5OrthoProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[560px] overflow-y-auto">
+            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[620px] overflow-y-auto">
+              <LiveCalcCard
+                caption={
+                  <>
+                    Ofanvarp á <MathTex tex="W = \text{Span}\{\mathbf{u}_1, \mathbf{u}_2\}" /> með hornréttum
+                    grunni <MathTex tex="\mathbf{u}_1 \perp \mathbf{u}_2" />:
+                  </>
+                }
+                lines={[
+                  `\\hat{\\mathbf{b}} = \\frac{\\mathbf{b}\\cdot\\mathbf{u}_1}{\\mathbf{u}_1\\cdot\\mathbf{u}_1}\\mathbf{u}_1 + \\frac{\\mathbf{b}\\cdot\\mathbf{u}_2}{\\mathbf{u}_2\\cdot\\mathbf{u}_2}\\mathbf{u}_2`,
+                  `= \\frac{${fmtNum(dot3(bVec, PLANE_U1))}}{${fmtNum(
+                    dot3(PLANE_U1, PLANE_U1)
+                  )}}${texCol(PLANE_U1)} + \\frac{${fmtNum(dot3(bVec, PLANE_U2))}}{${fmtNum(
+                    dot3(PLANE_U2, PLANE_U2)
+                  )}}${texCol(PLANE_U2)}`,
+                  `= ${texCol(proj.bHat)},\\quad \\mathbf{z} = \\mathbf{b} - \\hat{\\mathbf{b}} = ${texCol(proj.z)}`,
+                ]}
+                footer={
+                  <span className="text-slate-600 dark:text-slate-300">
+                    <MathTex tex={`\\mathbf{z}\\cdot\\mathbf{u}_1 = ${fmtNum(dot3(proj.z, PLANE_U1), 3)},\\; \\mathbf{z}\\cdot\\mathbf{u}_2 = ${fmtNum(dot3(proj.z, PLANE_U2), 3)}`} />{' '}
+                    → <MathTex tex="\mathbf{z} \perp W" />. Fjarlægð:{' '}
+                    <MathTex tex={`\\|\\mathbf{z}\\| = ${fmtNum(proj.errorNorm, 3)}`} />
+                  </span>
+                }
+              />
+
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
                   Markvigur <MathTex tex="\mathbf{b} = (b_1, b_2, b_3)" />
@@ -684,7 +711,7 @@ export const Module5Ortho: React.FC<Module5OrthoProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[560px] overflow-y-auto">
+            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[620px] overflow-y-auto">
               <div className="space-y-2">
                 <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                   {gsStepInfo.title}
@@ -804,7 +831,7 @@ export const Module5Ortho: React.FC<Module5OrthoProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[560px] overflow-y-auto">
+            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[620px] overflow-y-auto">
               <div className="space-y-2">
                 <span className="block text-xs font-bold text-slate-700 dark:text-slate-200">
                   Eðlilegu jöfnurnar: <MathTex tex="A^T A \hat{\mathbf{x}} = A^T \mathbf{b}" />

@@ -372,13 +372,14 @@ export const Plane2D: React.FC<Plane2DProps> = ({
       ctx.fill();
     }
 
-    // Tick numbers
+    // Tick numbers (label every 2nd/5th integer when the grid gets dense)
+    const tickStep = scale >= 22 ? 1 : scale >= 11 ? 2 : 5;
     ctx.fillStyle = pal.tickLabel;
     ctx.font = dark ? '11px Inter, system-ui, sans-serif' : '500 11px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    for (let i = -range; i <= range; i++) {
-      if (i === 0) continue;
+    for (let i = -Math.ceil(range); i <= Math.ceil(range); i++) {
+      if (i === 0 || i % tickStep !== 0) continue;
       const x = cx + i * scale;
       if (x > 16 && x < w - 16) {
         haloText(i.toString(), x, cy + 5);
@@ -386,8 +387,8 @@ export const Plane2D: React.FC<Plane2DProps> = ({
     }
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    for (let j = -range; j <= range; j++) {
-      if (j === 0) continue;
+    for (let j = -Math.ceil(range); j <= Math.ceil(range); j++) {
+      if (j === 0 || j % tickStep !== 0) continue;
       const y = cy - j * scale;
       if (y > 16 && y < h - 16) {
         haloText(j.toString(), cx - 6, y);

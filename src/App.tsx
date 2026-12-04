@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Menu, LayoutDashboard, GraduationCap } from 'lucide-react';
 import { useProgress, NavViewId } from './hooks/useProgress';
 import { Sidebar, MODULES_META } from './components/Sidebar';
 import { TheoremDrawer } from './components/TheoremDrawer';
+import { ModuleNavContext } from './components/ModuleNavContext';
 import { OverviewDashboard } from './components/OverviewDashboard';
 import { Module1Span } from './modules/Module1Span';
 import { Module2Transformations } from './modules/Module2Transformations';
@@ -37,6 +38,17 @@ export const App: React.FC = () => {
     setActiveModule(viewId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // handleSelectView only depends on the stable setActiveModule callback
+  const moduleNav = useMemo(
+    () => ({
+      goToView: (viewId: NavViewId) => {
+        setActiveModule(viewId);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+    }),
+    [setActiveModule]
+  );
 
   const handleLaunchMockExam = () => {
     setLaunchMockSignal((n) => n + 1);
@@ -194,7 +206,11 @@ export const App: React.FC = () => {
           </div>
         </header>
 
-        <main className="flex-1">{renderActiveView()}</main>
+        <main className="flex-1">
+          <ModuleNavContext.Provider value={moduleNav}>
+            {renderActiveView()}
+          </ModuleNavContext.Provider>
+        </main>
       </div>
 
       <TheoremDrawer

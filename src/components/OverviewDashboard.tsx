@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   GraduationCap,
-  Sparkles,
+  Layers,
   ArrowRight,
   CheckCircle2,
   RotateCcw,
@@ -12,7 +12,8 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { ModuleId, ProgressState } from '../hooks/useProgress';
-import { MODULES_META, computeTotalProgress } from './Sidebar';
+import { computeTotalProgress } from './Sidebar';
+import { MODULES_META, MODULE_GROUPS } from '../data/modulesMeta';
 
 export interface OverviewDashboardProps {
   progress: ProgressState;
@@ -33,8 +34,6 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
 
   const stats = computeTotalProgress(progress);
 
-  // Order modules 1 -> 6 for clear syllabus progression
-  const orderedModules = [...MODULES_META].sort((a, b) => a.number - b.number);
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -143,19 +142,35 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
         </div>
       </section>
 
-      {/* All 6 Modules Grid */}
-      <section className="space-y-4">
+      {/* Modules in STÆ107G curriculum order, grouped */}
+      <section className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-            Allir 6 námsefnismódúlar STÆ107G
+            Námsefni STÆ107G í réttri röð
           </h2>
           <span className="text-xs text-slate-500 dark:text-slate-400">
-            Smelltu á hvaða módúl sem er til að hefja æfingu
+            Farðu í gegnum módúlana í röð — hver byggir á þeim fyrri
           </span>
         </div>
 
+        {MODULE_GROUPS.map((group) => (
+        <div key={group.id} className="space-y-3">
+          <div
+            className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${
+              group.id === 'finalPrep'
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-indigo-600 dark:text-indigo-400'
+            }`}
+          >
+            {group.id === 'finalPrep' ? (
+              <GraduationCap className="h-4 w-4" />
+            ) : (
+              <Layers className="h-4 w-4" />
+            )}
+            <span>{group.label}</span>
+          </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {orderedModules.map((mod) => {
+          {MODULES_META.filter((m) => m.group === group.id).map((mod) => {
             const isCapstone = mod.id === 'mod6';
             const doneCh = mod.challengeIds.filter(
               (cid) => progress.completedChallenges[cid]
@@ -183,12 +198,9 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                       <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white">
                         {mod.number}
                       </span>
-                      {mod.priority && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                          <Sparkles className="h-3 w-3" />
-                          Forgangur
-                        </span>
-                      )}
+                      <span className="inline-flex items-center rounded-md bg-slate-500/10 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 border border-slate-400/30">
+                        {mod.chapter}
+                      </span>
                       {isCapstone && (
                         <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
                           Lokaprófsbanki
@@ -237,6 +249,8 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
             );
           })}
         </div>
+        </div>
+        ))}
       </section>
 
       {/* Reset Progress Footer Card with Confirmation Dialog */}

@@ -25,6 +25,8 @@ import { MathTex, MathText } from '../components/MathTex';
 import { ModuleShell, ExamBridgeData } from '../components/ModuleShell';
 import { ChallengeHUD, MicroChallenge } from '../components/ChallengeHUD';
 import { ColorSlider } from '../components/ColorSlider';
+import { LiveCalcCard, texCol, texMat } from '../components/LiveCalcCard';
+import { DiagonalizationVisualizer } from './visualizers/DiagonalizationVisualizer';
 import { MODULE_4_QUESTIONS } from '../data/quizzes';
 import { ModuleId, QuizScore } from '../hooks/useProgress';
 import {
@@ -33,6 +35,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Sparkles,
+  Layers,
 } from 'lucide-react';
 
 const COL_X = '#38bdf8'; // Sky for input unit vector x
@@ -135,7 +138,7 @@ export const Module4Eigen: React.FC<Module4EigenProps> = ({
   onAnswerQuestion,
   onResetQuiz,
 }) => {
-  const [activeTab, setActiveTab] = useState<'2d' | '3d'>('2d');
+  const [activeTab, setActiveTab] = useState<'2d' | '3d' | 'diag'>('2d');
 
   const [matrix, setMatrix] = useState<Mat2>(PRESETS_2D[0].matrix);
   const [activePresetId, setActivePresetId] = useState<string>('two_real');
@@ -176,6 +179,16 @@ export const Module4Eigen: React.FC<Module4EigenProps> = ({
       onCompleteChallenge('m4_c3');
     }
   }, [eigenInfo.kind, sweptOnComplex, onCompleteChallenge]);
+
+  /** "+ 3" / "- 3" for building polynomial terms. */
+  const signedTex = (v: number) => (v < 0 ? `- ${fmtNum(-v)}` : `+ ${fmtNum(v)}`);
+  const [ev1, ev2] = eigenInfo.eigenvalues;
+  const eigenRootsTex =
+    Math.abs(ev1.im) > 1e-9
+      ? `\\lambda = ${fmtNum(ev1.re)} \\pm ${fmtNum(Math.abs(ev1.im))}i`
+      : Math.abs(ev1.re - ev2.re) < 1e-9
+      ? `\\lambda = ${fmtNum(ev1.re)}\\ (\\text{tvöfalt})`
+      : `\\lambda_1 = ${fmtNum(ev1.re)},\\ \\lambda_2 = ${fmtNum(ev2.re)}`;
 
   const handleSelectPreset = (p: Preset2D) => {
     setMatrix([
@@ -392,9 +405,10 @@ export const Module4Eigen: React.FC<Module4EigenProps> = ({
     <ModuleShell
       moduleId="mod4"
       moduleNumber={4}
-      title="Eigingildi, hornalínugering & Rófsetningin"
       subtitle="Sjáðu hvernig eiginvigrar halda stefnu sinni undir línulegri vörpun í 2D og hvers vegna eiginrúm samhverfra fylkja standa 90° hornrétt hvort á annað í 3D."
-      priorityBadge
+      connectionText={
+        'Hér sameinast Módúlar 2 og 3. Ákveðan úr Módúl 2 gefur okkur **kennijöfnuna** $\\det(A - \\lambda I) = 0$, sem finnur eigingildin $\\lambda$ — einmitt þau gildi sem láta $A - \\lambda I$ kremja rúmið saman svo að $\\text{Nul}(A - \\lambda I)$ inniheldur eiginvigrana. Grunnskiptin úr Módúl 3 leyfa okkur svo að skipta yfir í **eigingrunn**: $A = PDP^{-1}$, þar sem $A$ verður einfalt hornalínufylki $D$ og veldi eins og $A^k = PD^kP^{-1}$ verða auðreiknuð.'
+      }
       coreIdeaText={
         'Flestir vigrar skipta bæði um lengd og stefnu þegar fylki $A$ verkar á þá. **Eiginvigur** $\\mathbf{v} \\neq \\mathbf{0}$ er sérstakur vigur sem heldur eigin línu sinni — fylkið teygir hann aðeins (eða snýr honum við) um fastann $\\lambda$, sem nefnist **eigingildi**. Ef við finnum $n$ línulega óháða eiginvigra í $\\mathbb{R}^n$, verður fylkið einfalt hornalínufylki $D$ í eiginvigragrunninum ($A = PDP^{-1}$).'
       }
@@ -437,6 +451,17 @@ export const Module4Eigen: React.FC<Module4EigenProps> = ({
               <Box className="h-3.5 w-3.5" />
               <span>3D Rófsetningin (F23)</span>
             </button>
+            <button
+              onClick={() => setActiveTab('diag')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                activeTab === 'diag'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>A = PDP⁻¹ í 3 skrefum</span>
+            </button>
           </div>
 
           {activeTab === '2d' && (
@@ -459,7 +484,9 @@ export const Module4Eigen: React.FC<Module4EigenProps> = ({
           )}
         </div>
 
-        {activeTab === '2d' ? (
+        {activeTab === 'diag' ? (
+          <DiagonalizationVisualizer dark={dark} />
+        ) : activeTab === '2d' ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             {/* LEFT: ChallengeHUD + 2D Canvas + Compact Metrics Strip */}
             <div className="lg:col-span-8 space-y-2.5">
@@ -553,7 +580,39 @@ export const Module4Eigen: React.FC<Module4EigenProps> = ({
             </div>
 
             {/* RIGHT: Compact Sliders & Algebraic Analysis */}
-            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[560px] overflow-y-auto">
+            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[620px] overflow-y-auto">
+              <LiveCalcCard
+                caption={
+                  <>
+                    Berum saman <MathTex tex="A\mathbf{x}" /> og <MathTex tex="\lambda\mathbf{x}" /> fyrir
+                    núverandi stefnu <MathTex tex="\theta" />:
+                  </>
+                }
+                lines={[
+                  `A\\mathbf{x} = ${texMat(matrix)}${texCol(probe.x)} = ${texCol(probe.Ax)}`,
+                  `\\lambda\\mathbf{x} \\approx ${fmtNum(probe.lambdaApprox)}${texCol(probe.x)} = ${texCol([
+                    probe.lambdaApprox * probe.x[0],
+                    probe.lambdaApprox * probe.x[1],
+                  ])}`,
+                  `\\lambda^2 ${signedTex(-eigenInfo.trace)}\\lambda ${signedTex(
+                    eigenInfo.det
+                  )} = 0 \\;\\Rightarrow\\; ${eigenRootsTex}`,
+                ]}
+                footer={
+                  probe.isAligned ? (
+                    <span className="text-emerald-700 dark:text-emerald-300">
+                      ✓ <MathTex tex="A\mathbf{x} = \lambda\mathbf{x}" /> — <MathTex tex="\mathbf{x}" /> er
+                      eiginvigur með <MathTex tex={`\\lambda \\approx ${fmtNum(probe.lambdaApprox)}`} />!
+                    </span>
+                  ) : (
+                    <span className="text-slate-600 dark:text-slate-300">
+                      <MathTex tex="A\mathbf{x} \neq \lambda\mathbf{x}" />: hornið milli þeirra er{' '}
+                      {fmtNum(probe.angleDiffDeg, 1)}° — snúðu <MathTex tex="\theta" /> þar til það verður 0°.
+                    </span>
+                  )
+                }
+              />
+
               <ColorSlider
                 label={
                   <span>

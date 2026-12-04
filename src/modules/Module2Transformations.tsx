@@ -29,40 +29,19 @@ import {
 } from '../components/Scene3D';
 import { MathTex } from '../components/MathTex';
 import { adaptGraphColor } from '../utils/graphTheme';
+import { LETTER_J_VERTICES, UNIT_SQUARE_VERTICES } from '../data/shapes2D';
 import { ModuleShell, ExamBridgeData } from '../components/ModuleShell';
 import { ChallengeHUD, MicroChallenge } from '../components/ChallengeHUD';
 import { ColorSlider } from '../components/ColorSlider';
+import { LiveCalcCard, texNumP } from '../components/LiveCalcCard';
+import { CompositionVisualizer } from './visualizers/CompositionVisualizer';
 import { MODULE_2_QUESTIONS } from '../data/quizzes';
 import { ModuleId, QuizScore } from '../hooks/useProgress';
-import { Play, Pause, Grid, Box, RotateCcw } from 'lucide-react';
+import { Play, Pause, Grid, Box, RotateCcw, Layers } from 'lucide-react';
 
 const COL_E1 = '#fb7185'; // Rose/Red for T(e1) / a1
 const COL_E2 = '#34d399'; // Emerald for T(e2) / a2
 const COL_E3 = '#38bdf8'; // Sky for a3 (3D)
-
-const LETTER_J_VERTICES: Vec2[] = [
-  [0.24, 0.88],
-  [0.84, 0.88],
-  [0.84, 0.74],
-  [0.64, 0.74],
-  [0.64, 0.25],
-  [0.53, 0.13],
-  [0.27, 0.13],
-  [0.17, 0.25],
-  [0.17, 0.44],
-  [0.32, 0.44],
-  [0.32, 0.28],
-  [0.49, 0.28],
-  [0.49, 0.74],
-  [0.24, 0.74],
-];
-
-const UNIT_SQUARE_VERTICES: Vec2[] = [
-  [0, 0],
-  [1, 0],
-  [1, 1],
-  [0, 1],
-];
 
 const IDENTITY_2D: Mat2 = [
   [1, 0],
@@ -243,7 +222,7 @@ export const Module2Transformations: React.FC<Module2TransformationsProps> = ({
   onAnswerQuestion,
   onResetQuiz,
 }) => {
-  const [activeTab, setActiveTab] = useState<'2d' | '3d'>('2d');
+  const [activeTab, setActiveTab] = useState<'2d' | '3d' | 'compose'>('2d');
 
   const [matrix, setMatrix] = useState<Mat2>([
     [1.5, 0.5],
@@ -649,8 +628,10 @@ export const Module2Transformations: React.FC<Module2TransformationsProps> = ({
     <ModuleShell
       moduleId="mod2"
       moduleNumber={2}
-      title="Línulegar varpanir, ákveður & kjarnarúm"
       subtitle="Sjáðu hvernig dálkar fylkis stýra lögun rúmsins, hvernig |det A| skalar flatarmál og rúmmál, og hvað verður um Col A og Nul A þegar rúm kremst saman."
+      connectionText={
+        'Í Módúl 1 sáum við að $A\\mathbf{x}$ er línuleg samantekt af dálkum $A$. Nú lítum við á $A$ sem **rúmfræðilegt fall**: $T(\\mathbf{x}) = A\\mathbf{x}$ tekur við vigri og skilar öðrum, og dálkar $A$ eru einmitt $T(\\mathbf{e}_i)$, myndir staðalgrunnvigranna. Ákveðan $\\det A$ mælir hversu mikið vörpunin **skalar** flatarmál/rúmmál — og $\\det A = 0$ segir að rúmið **kremjist saman**, svo $A\\mathbf{x} = \\mathbf{b}$ hefur ekki alltaf lausn.'
+      }
       coreIdeaText={
         'Sérhvert $2 \\times 2$ fylki $A = \\begin{bmatrix} \\mathbf{a}_1 & \\mathbf{a}_2 \\end{bmatrix}$ lýsir **línulegri vörpun** $T(\\mathbf{x}) = A\\mathbf{x}$ þar sem dálkarnir eru einfaldlega myndir staðalgrunnvigranna, $T(\\mathbf{e}_1)$ og $T(\\mathbf{e}_2)$. Tölugildið $|\\det A|$ segir hversu mikið flatarmál (í 2D) eða rúmmál (í 3D) margfaldast: $\\det A < 0$ þýðir að **stefnu er snúið við** (speglun), en $\\det A = 0$ þýðir að rúmið kremst niður í lægri vídd ($\\text{Col } A$) og ótómt **kjarnarúm** ($\\text{Nul } A$) birtist.'
       }
@@ -695,10 +676,25 @@ export const Module2Transformations: React.FC<Module2TransformationsProps> = ({
                 3D Rúmmál (<MathTex tex="|\det A|" />)
               </span>
             </button>
+            <button
+              onClick={() => setActiveTab('compose')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                activeTab === 'compose'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>
+                Samsetning (<MathTex tex="AB\mathbf{x}" />)
+              </span>
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {activeTab === '2d'
+            {activeTab === 'compose'
+              ? null
+              : activeTab === '2d'
               ? PRESETS_2D.map((p) => (
                   <button
                     key={p.id}
@@ -733,7 +729,9 @@ export const Module2Transformations: React.FC<Module2TransformationsProps> = ({
           </div>
         </div>
 
-        {activeTab === '2d' ? (
+        {activeTab === 'compose' ? (
+          <CompositionVisualizer dark={dark} />
+        ) : activeTab === '2d' ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             {/* LEFT: ChallengeHUD + 2D Canvas + Compact Metrics Strip */}
             <div className="lg:col-span-8 space-y-2.5">
@@ -818,7 +816,7 @@ export const Module2Transformations: React.FC<Module2TransformationsProps> = ({
             </div>
 
             {/* RIGHT: Compact Matrix & Animation Controls */}
-            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[560px] overflow-y-auto">
+            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[620px] overflow-y-auto">
               {/* Matrix Readout & Reset */}
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
@@ -854,6 +852,33 @@ export const Module2Transformations: React.FC<Module2TransformationsProps> = ({
                   )} & ${fmtNum(matrix[1][1], 2)} \\end{bmatrix}`}
                 />
               </div>
+
+              <LiveCalcCard
+                caption="Ákveða 2×2 fylkis (flatarmálsskölun):"
+                lines={[
+                  `\\det A = a_{11}a_{22} - a_{12}a_{21}`,
+                  `= ${texNumP(matrix[0][0])}\\cdot${texNumP(matrix[1][1])} - ${texNumP(
+                    matrix[0][1]
+                  )}\\cdot${texNumP(matrix[1][0])} = ${fmtNum(detA, 3)}`,
+                ]}
+                footer={
+                  <span
+                    className={
+                      isSingular
+                        ? 'text-cyan-700 dark:text-cyan-300'
+                        : detA < 0
+                        ? 'text-orange-700 dark:text-orange-300'
+                        : 'text-slate-600 dark:text-slate-300'
+                    }
+                  >
+                    {isSingular
+                      ? 'det A = 0: rúmið kremst saman — A er ekki andhverfanlegt.'
+                      : `Flatarmál margfaldast með |det A| = ${fmtNum(absDetA, 3)}${
+                          detA < 0 ? ' og stefnu er snúið við (speglun).' : '.'
+                        }`}
+                  </span>
+                }
+              />
 
               {/* Color-Coded Matrix Sliders */}
               <div className="grid grid-cols-2 gap-3">
@@ -1005,7 +1030,7 @@ export const Module2Transformations: React.FC<Module2TransformationsProps> = ({
               </div>
             </div>
 
-            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[560px] overflow-y-auto">
+            <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[620px] overflow-y-auto">
               <div className="rounded-lg bg-white dark:bg-slate-900 p-2.5 border border-slate-200 dark:border-slate-800 text-center text-xs overflow-x-auto">
                 <MathTex
                   tex={`A = \\begin{bmatrix} ${fmtNum(
@@ -1022,6 +1047,30 @@ export const Module2Transformations: React.FC<Module2TransformationsProps> = ({
                   block
                 />
               </div>
+
+              <LiveCalcCard
+                caption="Þáttaliðun eftir fyrstu línu (rúmmálsskölun):"
+                lines={[
+                  `\\det A = a_{11}C_{11} + a_{12}C_{12} + a_{13}C_{13}`,
+                  `= ${texNumP(mat3D[0][0])}\\big(${texNumP(mat3D[1][1])}\\cdot${texNumP(
+                    mat3D[2][2]
+                  )} - ${texNumP(mat3D[1][2])}\\cdot${texNumP(mat3D[2][1])}\\big)`,
+                  `\\;- ${texNumP(mat3D[0][1])}\\big(${texNumP(mat3D[1][0])}\\cdot${texNumP(
+                    mat3D[2][2]
+                  )} - ${texNumP(mat3D[1][2])}\\cdot${texNumP(mat3D[2][0])}\\big)`,
+                  `\\;+ ${texNumP(mat3D[0][2])}\\big(${texNumP(mat3D[1][0])}\\cdot${texNumP(
+                    mat3D[2][1]
+                  )} - ${texNumP(mat3D[1][1])}\\cdot${texNumP(mat3D[2][0])}\\big)`,
+                  `= ${fmtNum(det3DVal, 3)}`,
+                ]}
+                footer={
+                  <span className="text-slate-600 dark:text-slate-300">
+                    {Math.abs(det3DVal) < 0.05
+                      ? 'det A = 0: samsíðungurinn er flatur — dálkarnir eru línulega háðir.'
+                      : `Rúmmál samsíðungsins = |det A| = ${fmtNum(vol3D, 3)}`}
+                  </span>
+                }
+              />
 
               <span className="block text-xs font-bold text-slate-700 dark:text-slate-200">
                 Stilla dálkvigra (eða dragðu örvaroddana í 3D):

@@ -20,6 +20,8 @@ import { adaptGraphColor } from '../utils/graphTheme';
 import { ModuleShell, ExamBridgeData } from '../components/ModuleShell';
 import { ChallengeHUD, MicroChallenge } from '../components/ChallengeHUD';
 import { ColorSlider } from '../components/ColorSlider';
+import { LiveCalcCard, texCol, texNumP } from '../components/LiveCalcCard';
+import { LinearSystemsVisualizer } from './visualizers/LinearSystemsVisualizer';
 import { MODULE_1_QUESTIONS } from '../data/quizzes';
 import { ModuleId, QuizScore } from '../hooks/useProgress';
 import {
@@ -159,6 +161,9 @@ export const Module1Span: React.FC<Module1SpanProps> = ({
   const [weights, setWeights] = useState<[number, number, number]>([1, 0.5, 0.5]);
   const [showTargetB, setShowTargetB] = useState<boolean>(true);
   const [targetB, setTargetB] = useState<Vec3>([2, 3, 3]);
+
+  // Sub-tab: 3D span explorer vs. linear systems (3 cases)
+  const [subTab, setSubTab] = useState<'span' | 'systems'>('span');
 
   // Right-column compact tab switcher
   const [controlTab, setControlTab] = useState<'weights' | 'coords'>('weights');
@@ -372,6 +377,11 @@ export const Module1Span: React.FC<Module1SpanProps> = ({
     dark,
   ]);
 
+  const liveHitsB =
+    Math.abs(comboSteps.y[0] - targetB[0]) < 1e-6 &&
+    Math.abs(comboSteps.y[1] - targetB[1]) < 1e-6 &&
+    Math.abs(comboSteps.y[2] - targetB[2]) < 1e-6;
+
   const currentEditableVec: Vec3 =
     selectedEditVec === 'v1'
       ? v1
@@ -456,8 +466,10 @@ export const Module1Span: React.FC<Module1SpanProps> = ({
     <ModuleShell
       moduleId="mod1"
       moduleNumber={1}
-      title="Spann, samantektir & línulegt óhæði"
       subtitle="Rúmfræðileg 3D sýn á línulegar samantektir, vídd spanns (punktur, lína, slétta eða allt ℝ³) og hvenær jafnan Ax = b hefur lausn."
+      connectionText={
+        'Þetta er grunnurinn að öllu námskeiðinu. Að leysa jöfnuhneppið $A\\mathbf{x} = \\mathbf{b}$ er **rúmfræðilega sama spurningin** og hvort $\\mathbf{b}$ liggi í $\\text{Span}\\{\\mathbf{a}_1, \\dots, \\mathbf{a}_n\\}$, spanni dálka $A$: lausnin $\\mathbf{x} = (x_1, \\dots, x_n)$ geymir einmitt vigtirnar í $x_1\\mathbf{a}_1 + \\dots + x_n\\mathbf{a}_n = \\mathbf{b}$. Gauss-eyðing (vendistök) svarar báðum spurningunum í einu.'
+      }
       coreIdeaText={
         '**Línuleg samantekt** vigranna $\\mathbf{v}_1, \\dots, \\mathbf{v}_k$ er sérhver vigur af gerðinni $\\mathbf{y} = c_1\\mathbf{v}_1 + \\dots + c_k\\mathbf{v}_k$. Mengi allra slíkra samantekta nefnist **spann** þeirra, $\\text{Span}\\{\\mathbf{v}_1, \\dots, \\mathbf{v}_k\\}$. Vigrarnir eru **línulega óháðir** ef enginn þeirra liggur þegar í spanni hinna (þ.e. $c_1\\mathbf{v}_1 + \\dots + c_k\\mathbf{v}_k = \\mathbf{0}$ hefur aðeins núlllausnina) — þá bætir hver nýr vigur við nýrri vídd!'
       }
@@ -475,6 +487,32 @@ export const Module1Span: React.FC<Module1SpanProps> = ({
       onResetQuiz={onResetQuiz}
     >
       <div className="space-y-3">
+        {/* Sub-tab switcher */}
+        <div className="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-900 p-1 border border-slate-200 dark:border-slate-800">
+          {(
+            [
+              ['span', 'Spann & óhæði (3D)'],
+              ['systems', 'Jöfnuhneppi (3 tilfelli)'],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setSubTab(key)}
+              className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
+                subTab === key
+                  ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-300 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {subTab === 'systems' ? (
+          <LinearSystemsVisualizer dark={dark} />
+        ) : (
+        <>
         {/* Compact Top Preset & Mode Pill Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -684,7 +722,39 @@ export const Module1Span: React.FC<Module1SpanProps> = ({
           </div>
 
           {/* RIGHT: Compact Tabbed Control Panel */}
-          <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[560px] overflow-y-auto">
+          <div className="lg:col-span-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3.5 max-h-[620px] overflow-y-auto">
+            <LiveCalcCard
+              caption={
+                <>
+                  Línuleg samantekt með núverandi vigtum <MathTex tex="c_i" />:
+                </>
+              }
+              lines={[
+                [
+                  `${texNumP(weights[0])}${texCol(v1)}`,
+                  `${texNumP(weights[1])}${texCol(v2)}`,
+                  ...(numVectors === 3 ? [`${texNumP(weights[2])}${texCol(v3)}`] : []),
+                ].join(' + ') + ` = ${texCol(comboSteps.y)} = \\mathbf{y}`,
+              ]}
+              footer={
+                showTargetB ? (
+                  liveHitsB ? (
+                    <span className="text-emerald-700 dark:text-emerald-300">
+                      ✓ <MathTex tex="\mathbf{y} = \mathbf{b}" /> — vigtirnar eru lausn á{' '}
+                      <MathTex tex="A\mathbf{x} = \mathbf{b}" />!
+                    </span>
+                  ) : (
+                    <span className="text-slate-600 dark:text-slate-300">
+                      <MathTex tex="\mathbf{y} \neq \mathbf{b}" />
+                      {spanCheck.consistent
+                        ? ' — stilltu vigtirnar (eða smelltu á „Hitta á b“).'
+                        : ' — b er utan spannsins, svo engar vigtir duga.'}
+                    </span>
+                  )
+                ) : undefined
+              }
+            />
+
             <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-200/70 dark:bg-slate-900 p-1">
               <button
                 onClick={() => setControlTab('weights')}
@@ -859,6 +929,8 @@ export const Module1Span: React.FC<Module1SpanProps> = ({
             </div>
           </div>
         </div>
+        </>
+        )}
       </div>
     </ModuleShell>
   );
