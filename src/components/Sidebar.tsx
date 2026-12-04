@@ -1,0 +1,464 @@
+import React, { useState } from 'react';
+import {
+  Sparkles,
+  Sun,
+  Moon,
+  CheckCircle2,
+  BookOpen,
+  Layers,
+  GraduationCap,
+  LayoutDashboard,
+  RotateCcw,
+  X,
+} from 'lucide-react';
+import { ModuleId, NavViewId, ProgressState } from '../hooks/useProgress';
+
+export interface ModuleMeta {
+  id: ModuleId;
+  number: number;
+  title: string;
+  subtitle: string;
+  priority?: boolean;
+  capstone?: boolean;
+  challengeIds: string[];
+  quizTotal: number;
+}
+
+export const MODULES_META: ModuleMeta[] = [
+  {
+    id: 'mod4',
+    number: 4,
+    title: 'Eigingildi & Rófsetningin',
+    subtitle: 'Eiginvigrar, hornalínugering & samhverf fylki',
+    priority: true,
+    challengeIds: ['m4_c1', 'm4_c2', 'm4_c3'],
+    quizTotal: 4,
+  },
+  {
+    id: 'mod5',
+    number: 5,
+    title: 'Þverstæði & Minnstu fervik',
+    subtitle: '3D ofanvarp, Gram-Schmidt & bestu línur',
+    priority: true,
+    challengeIds: ['m5_c1', 'm5_c2', 'm5_c3'],
+    quizTotal: 4,
+  },
+  {
+    id: 'mod1',
+    number: 1,
+    title: 'Spann, samantektir & óhæði',
+    subtitle: 'Línulegar samantektir og vídd í 3D',
+    challengeIds: ['m1_c1', 'm1_c2', 'm1_c3'],
+    quizTotal: 4,
+  },
+  {
+    id: 'mod2',
+    number: 2,
+    title: 'Línulegar varpanir & ákveður',
+    subtitle: 'Afmyndanir, Col A, Nul A og rúmmál',
+    challengeIds: ['m2_c1', 'm2_c2', 'm2_c3'],
+    quizTotal: 4,
+  },
+  {
+    id: 'mod3',
+    number: 3,
+    title: 'Hlutrúm, grunnar & B-hnit',
+    subtitle: 'Hlutrúmaprófari og skekkt hnitakerfi',
+    challengeIds: ['m3_c1', 'm3_c2', 'm3_c3'],
+    quizTotal: 4,
+  },
+  {
+    id: 'mod6',
+    number: 6,
+    title: 'Lokaprófsmynstur & sannreyning',
+    subtitle: 'Langa setningin, Gauss/LU/Cramer, villuleit & prófbanki',
+    capstone: true,
+    challengeIds: [],
+    quizTotal: 20,
+  },
+];
+
+export interface TotalProgressStats {
+  challengesDone: number;
+  challengesMax: number;
+  moduleQuizzesDone: number;
+  moduleQuizzesMax: number;
+  verifyDone: number;
+  verifyMax: number;
+  finalBankDone: number;
+  finalBankMax: number;
+  earnedPoints: number;
+  maxPoints: number;
+  pct: number;
+}
+
+export function computeTotalProgress(progress: ProgressState): TotalProgressStats {
+  let challengesDone = 0;
+  let challengesMax = 0;
+  let moduleQuizzesDone = 0;
+  let moduleQuizzesMax = 0;
+
+  for (const mod of MODULES_META) {
+    if (mod.capstone) continue;
+    challengesMax += mod.challengeIds.length;
+    for (const cid of mod.challengeIds) {
+      if (progress.completedChallenges[cid]) challengesDone++;
+    }
+    moduleQuizzesMax += mod.quizTotal;
+    const q = progress.quizScores[mod.id];
+    if (q) moduleQuizzesDone += q.correct;
+  }
+
+  const verifyMax = 6;
+  const verifyDone = progress.verificationDeck?.correct ?? 0;
+  const finalBankMax = 20;
+  const finalBankDone = progress.finalExamPractice?.correct ?? 0;
+
+  const earnedPoints =
+    challengesDone + moduleQuizzesDone + verifyDone + finalBankDone;
+  const maxPoints =
+    challengesMax + moduleQuizzesMax + verifyMax + finalBankMax;
+  const pct = maxPoints > 0 ? Math.round((earnedPoints / maxPoints) * 100) : 0;
+
+  return {
+    challengesDone,
+    challengesMax,
+    moduleQuizzesDone,
+    moduleQuizzesMax,
+    verifyDone,
+    verifyMax,
+    finalBankDone,
+    finalBankMax,
+    earnedPoints,
+    maxPoints,
+    pct,
+  };
+}
+
+export interface SidebarProps {
+  progress: ProgressState;
+  onSelectView: (id: NavViewId) => void;
+  onToggleTheme: () => void;
+  onResetProgress: () => void;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  progress,
+  onSelectView,
+  onToggleTheme,
+  onResetProgress,
+  mobileOpen,
+  onCloseMobile,
+}) => {
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const stats = computeTotalProgress(progress);
+  const priorityModules = MODULES_META.filter((m) => m.priority);
+  const coreModules = MODULES_META.filter((m) => !m.priority && !m.capstone);
+  const capstoneModules = MODULES_META.filter((m) => m.capstone);
+
+  const renderModuleButton = (mod: ModuleMeta) => {
+    const isActive = progress.activeModule === mod.id;
+    const doneChallenges = mod.challengeIds.filter(
+      (cid) => progress.completedChallenges[cid]
+    ).length;
+    const quiz = progress.quizScores[mod.id];
+
+    const isFullyDone = mod.capstone
+      ? stats.verifyDone === stats.verifyMax &&
+        stats.finalBankDone === stats.finalBankMax
+      : doneChallenges === mod.challengeIds.length &&
+        quiz?.correct === mod.quizTotal;
+
+    return (
+      <button
+        key={mod.id}
+        onClick={() => {
+          onSelectView(mod.id);
+          onCloseMobile();
+        }}
+        className={`group w-full text-left rounded-xl p-3 transition-all border ${
+          isActive
+            ? 'bg-indigo-600/15 dark:bg-indigo-500/15 border-indigo-500/60 shadow-xs'
+            : 'border-transparent hover:bg-slate-200/60 dark:hover:bg-slate-800/60'
+        }`}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span
+              className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+                isActive
+                  ? 'bg-indigo-600 text-white'
+                  : mod.priority
+                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                  : mod.capstone
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                  : 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/25'
+              }`}
+            >
+              {mod.number}
+            </span>
+            <span
+              className={`text-sm font-semibold leading-tight ${
+                isActive
+                  ? 'text-indigo-700 dark:text-indigo-300'
+                  : 'text-slate-800 dark:text-slate-200'
+              }`}
+            >
+              {mod.title}
+            </span>
+          </div>
+
+          {isFullyDone && (
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500 mt-0.5" />
+          )}
+        </div>
+
+        <p className="mt-1 pl-8 text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
+          {mod.subtitle}
+        </p>
+
+        <div className="mt-2 pl-8 flex items-center gap-2.5 text-[11px] text-slate-500 dark:text-slate-400">
+          {mod.capstone ? (
+            <>
+              <span
+                className={
+                  stats.verifyDone === stats.verifyMax
+                    ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                    : ''
+                }
+              >
+                Villuleit: {stats.verifyDone}/{stats.verifyMax}
+              </span>
+              <span>·</span>
+              <span
+                className={
+                  stats.finalBankDone === stats.finalBankMax
+                    ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                    : ''
+                }
+              >
+                Banki: {stats.finalBankDone}/{stats.finalBankMax}
+              </span>
+            </>
+          ) : (
+            <>
+              <span
+                className={
+                  doneChallenges === mod.challengeIds.length
+                    ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                    : ''
+                }
+              >
+                Áskoranir: {doneChallenges}/{mod.challengeIds.length}
+              </span>
+              <span>·</span>
+              <span
+                className={
+                  quiz && quiz.correct === mod.quizTotal
+                    ? 'text-emerald-600 dark:text-emerald-400 font-medium'
+                    : ''
+                }
+              >
+                Próf: {quiz ? `${quiz.correct}/${mod.quizTotal}` : `0/${mod.quizTotal}`}
+              </span>
+            </>
+          )}
+        </div>
+      </button>
+    );
+  };
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col bg-slate-100/95 dark:bg-slate-900/95 border-r border-slate-200 dark:border-slate-800">
+      {/* Brand Header */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <button
+          onClick={() => {
+            onSelectView('overview');
+            onCloseMobile();
+          }}
+          className="flex items-center gap-2.5 text-left"
+        >
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/25">
+            <BookOpen className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
+                STÆ107G
+              </span>
+              <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600 dark:text-indigo-300">
+                HÍ
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Línuleg algebra · Prófavefur
+            </p>
+          </div>
+        </button>
+
+        <button
+          onClick={onCloseMobile}
+          className="lg:hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800"
+          aria-label="Loka valmynd"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      {/* Overall Progress */}
+      <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center justify-between text-xs mb-1.5">
+          <span className="font-semibold text-slate-700 dark:text-slate-300">
+            Heildarframvinda (Allir 6 módúlar)
+          </span>
+          <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+            {stats.pct}%
+          </span>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500"
+            style={{ width: `${stats.pct}%` }}
+          />
+        </div>
+        <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          {stats.earnedPoints} af {stats.maxPoints} markmiðum og prófspurningum lokið
+        </p>
+      </div>
+
+      {/* Navigation List */}
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {/* Overview Home Item */}
+        <div>
+          <button
+            onClick={() => {
+              onSelectView('overview');
+              onCloseMobile();
+            }}
+            className={`w-full flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-bold border transition ${
+              progress.activeModule === 'overview'
+                ? 'bg-indigo-600/15 dark:bg-indigo-500/15 border-indigo-500/60 text-indigo-700 dark:text-indigo-300 shadow-xs'
+                : 'border-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/60'
+            }`}
+          >
+            <LayoutDashboard className="h-4 w-4 text-indigo-500" />
+            <span>Yfirlit & Prófundirbúningur</span>
+          </button>
+        </div>
+
+        <div>
+          <div className="px-2 mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Forgangur: Nýjasta efnið</span>
+          </div>
+          <div className="space-y-1.5">
+            {priorityModules.map(renderModuleButton)}
+          </div>
+        </div>
+
+        <div>
+          <div className="px-2 mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            <Layers className="h-3.5 w-3.5" />
+            <span>Grunnmódúlar (Módúlar 1–3)</span>
+          </div>
+          <div className="space-y-1.5">
+            {coreModules.map(renderModuleButton)}
+          </div>
+        </div>
+
+        <div>
+          <div className="px-2 mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            <GraduationCap className="h-3.5 w-3.5" />
+            <span>Lokaprófsþjálfun (Módúll 6)</span>
+          </div>
+          <div className="space-y-1.5">
+            {capstoneModules.map(renderModuleButton)}
+          </div>
+        </div>
+      </div>
+
+      {/* Footer Controls */}
+      <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        {confirmReset && (
+          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs space-y-2">
+            <p className="font-bold text-rose-800 dark:text-rose-200">
+              Endurstilla alla framvindu?
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  onResetProgress();
+                  setConfirmReset(false);
+                }}
+                className="flex-1 rounded-lg bg-rose-600 py-1 font-bold text-white hover:bg-rose-500"
+              >
+                Já
+              </button>
+              <button
+                onClick={() => setConfirmReset(false)}
+                className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 py-1 font-semibold text-slate-700 dark:text-slate-200"
+              >
+                Hætta við
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-2">
+          <button
+            onClick={onToggleTheme}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+          >
+            {progress.theme === 'dark' ? (
+              <>
+                <Sun className="h-4 w-4 text-amber-400" />
+                <span>Ljóst þema</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-4 w-4 text-indigo-600" />
+                <span>Dökkt þema</span>
+              </>
+            )}
+          </button>
+
+          <button
+            onClick={() => setConfirmReset((v) => !v)}
+            title="Endurstilla framvindu"
+            className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 p-2 text-slate-500 hover:text-rose-500 dark:text-slate-400 dark:hover:text-rose-400 transition"
+          >
+            <RotateCcw className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:block lg:w-80 lg:shrink-0 lg:h-screen lg:sticky lg:top-0">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            onClick={onCloseMobile}
+          />
+          <aside className="relative z-10 w-80 max-w-[85vw] h-full">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+    </>
+  );
+};
+
+export default Sidebar;

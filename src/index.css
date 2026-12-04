@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Custom range slider styling for crisp UI */
+  input[type='range'] {
+    @apply accent-indigo-500 cursor-pointer;
+  }
+}
+
+/* Ensure KaTeX formulas fit gracefully on small screens */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
