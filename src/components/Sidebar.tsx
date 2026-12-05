@@ -10,6 +10,7 @@ import {
   PenTool,
   RotateCcw,
   X,
+  PanelLeftClose,
 } from 'lucide-react';
 import { NavViewId, ProgressState } from '../hooks/useProgress';
 import { MODULES_META, MODULE_GROUPS, ModuleMeta } from '../data/modulesMeta';
@@ -84,6 +85,8 @@ export interface SidebarProps {
   onResetProgress: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -93,6 +96,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onResetProgress,
   mobileOpen,
   onCloseMobile,
+  collapsed,
+  onToggleCollapse,
 }) => {
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -239,13 +244,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </button>
 
-        <button
-          onClick={onCloseMobile}
-          className="lg:hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800"
-          aria-label="Loka valmynd"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title="Fela hliðarstiku (⌘B)"
+            aria-label="Fela hliðarstiku"
+            className="hidden lg:inline-flex rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800 transition"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
+
+          <button
+            onClick={onCloseMobile}
+            className="lg:hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800"
+            aria-label="Loka valmynd"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
       </div>
 
       {/* Overall Progress */}
@@ -446,8 +463,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block lg:w-80 lg:shrink-0 lg:h-screen lg:sticky lg:top-0">
-        {sidebarContent}
+      <aside
+        aria-hidden={collapsed}
+        className={`hidden lg:block lg:shrink-0 lg:h-screen lg:sticky lg:top-0 overflow-hidden transition-[width,opacity] duration-250 ease-in-out ${
+          collapsed ? 'lg:w-0 opacity-0 pointer-events-none' : 'lg:w-80 opacity-100'
+        }`}
+      >
+        <div className="w-80 h-full">{sidebarContent}</div>
       </aside>
 
       {/* Mobile Drawer */}

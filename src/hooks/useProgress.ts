@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 
 export type ModuleId = 'mod1' | 'mod2' | 'mod3' | 'mod4' | 'mod5' | 'mod6';
-export type WorkshopId = 'ws11' | 'ws12';
+export type WorkshopId = 'ws9' | 'ws10' | 'ws11' | 'ws12';
 export type NavViewId = 'overview' | ModuleId | WorkshopId;
 
 export interface QuizScore {
@@ -22,6 +22,7 @@ export interface FinalExamPracticeProgress {
 
 export interface ProgressState {
   theme: 'dark' | 'light';
+  sidebarCollapsed: boolean;
   activeModule: NavViewId;
   completedChallenges: Record<string, boolean>;
   completedWorkshopSubparts: Record<string, boolean>;
@@ -35,6 +36,7 @@ const STORAGE_KEY = 'stae107g_progress_v1';
 
 const DEFAULT_STATE: ProgressState = {
   theme: 'dark',
+  sidebarCollapsed: false,
   activeModule: 'overview',
   completedChallenges: {},
   completedWorkshopSubparts: {},
@@ -50,6 +52,7 @@ function loadInitialState(): ProgressState {
     const parsed = JSON.parse(raw) as Partial<ProgressState>;
     return {
       theme: parsed.theme === 'light' ? 'light' : 'dark',
+      sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
       activeModule: parsed.activeModule ?? 'overview',
       completedChallenges: parsed.completedChallenges ?? {},
       completedWorkshopSubparts: parsed.completedWorkshopSubparts ?? {},
@@ -87,6 +90,13 @@ export function useProgress() {
     setState((prev) => ({
       ...prev,
       theme: prev.theme === 'dark' ? 'light' : 'dark',
+    }));
+  }, []);
+
+  const toggleSidebarCollapsed = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      sidebarCollapsed: !prev.sidebarCollapsed,
     }));
   }, []);
 
@@ -280,6 +290,7 @@ export function useProgress() {
     setState((prev) => ({
       ...DEFAULT_STATE,
       theme: prev.theme,
+      sidebarCollapsed: prev.sidebarCollapsed,
       activeModule: prev.activeModule,
     }));
   }, []);
@@ -287,6 +298,7 @@ export function useProgress() {
   return {
     state,
     toggleTheme,
+    toggleSidebarCollapsed,
     setActiveModule,
     markChallengeComplete,
     recordQuizAnswer,

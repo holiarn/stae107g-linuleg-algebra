@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   CheckCircle2,
   Lightbulb,
@@ -27,16 +27,19 @@ import {
 interface SubPartCardProps {
   subPart: WorkshopSubPart;
   isSolved: boolean;
+  solutionOpen: boolean;
+  onToggleSolution: () => void;
   onMarkSolved: (subPartId: string) => void;
 }
 
 const SubPartCard: React.FC<SubPartCardProps> = ({
   subPart,
   isSolved,
+  solutionOpen,
+  onToggleSolution,
   onMarkSolved,
 }) => {
   const [hintsShown, setHintsShown] = useState<0 | 1 | 2 | 3>(0);
-  const [solutionOpen, setSolutionOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<SelfCheckResult | null>(
@@ -192,7 +195,7 @@ const SubPartCard: React.FC<SubPartCardProps> = ({
 
         <button
           type="button"
-          onClick={() => setSolutionOpen((o) => !o)}
+          onClick={onToggleSolution}
           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700 transition"
         >
           <Eye className="h-3.5 w-3.5 opacity-75" />
@@ -280,13 +283,26 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({
   );
   const [showBonus, setShowBonus] = useState<boolean>(false);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
+  const [openSolutions, setOpenSolutions] = useState<Record<string, boolean>>({});
 
-  // Reset to Dæmi 1 when switching between Vinnustofa 11 and Vinnustofa 12
+  // Reset to Dæmi 1 when switching between workshops
   useEffect(() => {
     setSelectedProblemId(workshop.problems[0]?.id ?? '');
     setShowBonus(false);
     setConfirmReset(false);
+    setOpenSolutions({});
   }, [workshop.id, workshop.problems]);
+
+  const revealedParts = useMemo(() => {
+    const map: Record<string, boolean> = {};
+    for (const k of Object.keys(completedSubparts)) {
+      if (completedSubparts[k]) map[k] = true;
+    }
+    for (const k of Object.keys(openSolutions)) {
+      if (openSolutions[k]) map[k] = true;
+    }
+    return map;
+  }, [completedSubparts, openSolutions]);
 
   const hasBonus = workshop.problems.some((p) => p.isBonus);
   const visibleProblems = workshop.problems.filter(
@@ -305,7 +321,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({
   );
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-5 space-y-5">
+    <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 py-5 space-y-5">
       {/* Header + Progress + Top Problem Pill Bar */}
       <header className="space-y-3 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -468,6 +484,13 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({
                 key={sp.id}
                 subPart={sp}
                 isSolved={Boolean(completedSubparts[sp.id])}
+                solutionOpen={Boolean(openSolutions[sp.id])}
+                onToggleSolution={() =>
+                  setOpenSolutions((prev) => ({
+                    ...prev,
+                    [sp.id]: !prev[sp.id],
+                  }))
+                }
                 onMarkSolved={onCompleteSubpart}
               />
             ))}
@@ -488,7 +511,7 @@ export const WorkshopView: React.FC<WorkshopViewProps> = ({
           <WorkshopVisuals
             visualId={activeProblem.visualId}
             dark={dark}
-            completedSubparts={completedSubparts}
+            revealedParts={revealedParts}
           />
 
           <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-800">

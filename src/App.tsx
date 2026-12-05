@@ -1,5 +1,11 @@
-import React, { useState, useMemo } from 'react';
-import { Menu, LayoutDashboard, GraduationCap } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Menu,
+  LayoutDashboard,
+  GraduationCap,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from 'lucide-react';
 import { useProgress, NavViewId } from './hooks/useProgress';
 import { Sidebar, MODULES_META } from './components/Sidebar';
 import { TheoremDrawer } from './components/TheoremDrawer';
@@ -12,12 +18,13 @@ import { Module4Eigen } from './modules/Module4Eigen';
 import { Module5Ortho } from './modules/Module5Ortho';
 import { Module6ExamMastery } from './modules/Module6ExamMastery';
 import { WorkshopView } from './components/WorkshopView';
-import { getWorkshopById } from './data/workshops';
+import { getWorkshopById, isWorkshopId } from './data/workshops';
 
 export const App: React.FC = () => {
   const {
     state,
     toggleTheme,
+    toggleSidebarCollapsed,
     setActiveModule,
     markChallengeComplete,
     recordQuizAnswer,
@@ -37,6 +44,40 @@ export const App: React.FC = () => {
   const [launchMockSignal, setLaunchMockSignal] = useState(0);
 
   const isDark = state.theme === 'dark';
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        if (window.innerWidth < 1024) {
+          setMobileMenuOpen((v) => !v);
+        } else {
+          toggleSidebarCollapsed();
+        }
+        return;
+      }
+
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key === '[') {
+        const el = e.target as HTMLElement | null;
+        const tag = el?.tagName;
+        if (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          el?.isContentEditable
+        ) {
+          return;
+        }
+        e.preventDefault();
+        if (window.innerWidth >= 1024) {
+          toggleSidebarCollapsed();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [toggleSidebarCollapsed]);
 
   const handleSelectView = (viewId: NavViewId) => {
     setActiveModule(viewId);
@@ -63,10 +104,9 @@ export const App: React.FC = () => {
   const currentModuleMeta = MODULES_META.find(
     (m) => m.id === state.activeModule
   );
-  const currentWorkshop =
-    state.activeModule === 'ws11' || state.activeModule === 'ws12'
-      ? getWorkshopById(state.activeModule)
-      : undefined;
+  const currentWorkshop = isWorkshopId(state.activeModule)
+    ? getWorkshopById(state.activeModule)
+    : undefined;
 
   const renderActiveView = () => {
     if (currentWorkshop) {
@@ -177,6 +217,8 @@ export const App: React.FC = () => {
         onResetProgress={resetAllProgress}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
+        collapsed={state.sidebarCollapsed}
+        onToggleCollapse={toggleSidebarCollapsed}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
@@ -189,6 +231,26 @@ export const App: React.FC = () => {
               aria-label="Opna valmynd"
             >
               <Menu className="h-5 w-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleSidebarCollapsed}
+              title={
+                state.sidebarCollapsed
+                  ? 'Sýna hliðarstiku (⌘B)'
+                  : 'Fela hliðarstiku (⌘B)'
+              }
+              aria-label={
+                state.sidebarCollapsed ? 'Sýna hliðarstiku' : 'Fela hliðarstiku'
+              }
+              className="hidden lg:inline-flex rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-800/80 p-1.5 text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 transition shrink-0"
+            >
+              {state.sidebarCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
             </button>
 
             {state.activeModule !== 'overview' && (

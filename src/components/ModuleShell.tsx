@@ -152,7 +152,7 @@ export const ModuleShell: React.FC<ModuleShellProps> = ({
   return (
     <div
       className={`mx-auto px-4 sm:px-6 py-4 space-y-4 ${
-        isCockpit ? 'max-w-[1440px]' : 'max-w-5xl'
+        isCockpit ? 'w-full max-w-[1680px]' : 'max-w-5xl'
       }`}
     >
       {/* Header: Row 1 = badge + full-width title, Row 2 = full-width stepper */}
