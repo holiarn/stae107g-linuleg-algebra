@@ -62,6 +62,13 @@ export interface Polygon2DSpec {
   dashed?: boolean;
 }
 
+export interface Polyline2DSpec {
+  points: Vec2[];
+  color: string;
+  width?: number;
+  dashed?: boolean;
+}
+
 export interface DraggableHandle2D {
   id: string;
   position: [number, number];
@@ -82,6 +89,8 @@ export interface Plane2DProps {
   transformedUnitCircle?: Mat2;
   customGrids?: BasisGrid2DSpec[];
   polygons?: Polygon2DSpec[];
+  polylines?: Polyline2DSpec[];
+  axisLabels?: [string, string];
   vectors?: Vector2DSpec[];
   lines?: Line2DSpec[];
   segments?: Segment2DSpec[];
@@ -103,6 +112,8 @@ export const Plane2D: React.FC<Plane2DProps> = ({
   transformedUnitCircle,
   customGrids = [],
   polygons = [],
+  polylines = [],
+  axisLabels = ['x', 'y'],
   vectors = [],
   lines = [],
   segments = [],
@@ -400,10 +411,10 @@ export const Plane2D: React.FC<Plane2DProps> = ({
     ctx.fillStyle = pal.axisLabel;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
-    haloText('x', w - 10, cy - 6);
+    haloText(axisLabels[0], w - 10, cy - 6);
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    haloText('y', cx + 8, 8);
+    haloText(axisLabels[1], cx + 8, 8);
 
     // Unit Circle
     if (showUnitCircle) {
@@ -508,6 +519,25 @@ export const Plane2D: React.FC<Plane2DProps> = ({
           }
         }
       }
+      ctx.restore();
+    }
+
+    // Polylines (e.g. polynomial curves, spirals, angle arcs)
+    for (const pl of polylines) {
+      if (pl.points.length < 2) continue;
+      ctx.save();
+      ctx.strokeStyle = ac(pl.color, 'stroke');
+      ctx.lineWidth = (pl.width ?? 2.2) + (pl.dashed ? pal.dashedWidthBoost : 0);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (pl.dashed) ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      pl.points.forEach((pt, idx) => {
+        const [sx, sy] = worldToScreen(pt);
+        if (idx === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      });
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -695,6 +725,8 @@ export const Plane2D: React.FC<Plane2DProps> = ({
     transformedUnitCircle,
     customGrids,
     polygons,
+    polylines,
+    axisLabels,
     vectors,
     lines,
     segments,

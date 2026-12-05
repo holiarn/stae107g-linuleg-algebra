@@ -119,6 +119,14 @@ export interface Parallelepiped3DSpec {
   edgeColor?: string;
 }
 
+export interface Sphere3DSpec {
+  center: Vec3;
+  radius: number;
+  color: string;
+  opacity?: number;
+  texLabel?: string;
+}
+
 export interface Scene3DProps {
   dark?: boolean;
   height?: number;
@@ -127,6 +135,7 @@ export interface Scene3DProps {
   vectors?: Vector3DSpec[];
   lines?: Line3DSpec[];
   planes?: Plane3DSpec[];
+  spheres?: Sphere3DSpec[];
   rightAngles?: RightAngle3DSpec[];
   points?: Point3DSpec[];
   segments?: Segment3DSpec[];
@@ -858,6 +867,58 @@ const ParallelepipedMesh3D: React.FC<{ spec: Parallelepiped3DSpec; dark: boolean
   );
 };
 
+const TranslucentSphere3D: React.FC<{ spec: Sphere3DSpec; dark: boolean }> = ({
+  spec,
+  dark,
+}) => {
+  const { equatorPts, meridianPts } = useMemo(() => {
+    const eq: Array<[number, number, number]> = [];
+    const mer: Array<[number, number, number]> = [];
+    const steps = 48;
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      eq.push([Math.cos(a) * spec.radius, 0, Math.sin(a) * spec.radius]);
+      mer.push([Math.cos(a) * spec.radius, Math.sin(a) * spec.radius, 0]);
+    }
+    return { equatorPts: eq, meridianPts: mer };
+  }, [spec.radius]);
+
+  const fillColor = adaptGraphColor(spec.color, dark, 'fill');
+  const ringColor = planeBorderColor(spec.color, dark);
+  const opacity = adaptFillOpacity(spec.opacity ?? 0.18, dark);
+  const centerPos = mathToThree(spec.center);
+
+  return (
+    <group position={centerPos}>
+      <mesh>
+        <sphereGeometry args={[spec.radius, 28, 28]} />
+        <meshStandardMaterial
+          color={fillColor}
+          transparent
+          opacity={opacity}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+          roughness={0.45}
+        />
+      </mesh>
+      <Line points={equatorPts} color={ringColor} lineWidth={dark ? 1.4 : 1.9} />
+      <Line points={meridianPts} color={ringColor} lineWidth={dark ? 1.4 : 1.9} />
+      {spec.texLabel && (
+        <Html
+          position={[0, spec.radius + 0.28, 0]}
+          center
+          distanceFactor={10}
+          zIndexRange={[10, 0]}
+        >
+          <div className={badgeClass(dark)} style={tintedBadgeStyle(spec.color, dark)}>
+            <MathTex tex={spec.texLabel} />
+          </div>
+        </Html>
+      )}
+    </group>
+  );
+};
+
 export const Scene3D: React.FC<Scene3DProps> = ({
   dark = true,
   height = 440,
@@ -866,6 +927,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
   vectors = [],
   lines = [],
   planes = [],
+  spheres = [],
   rightAngles = [],
   points = [],
   segments = [],
@@ -906,6 +968,10 @@ export const Scene3D: React.FC<Scene3DProps> = ({
 
         {planes.map((pl, idx) => (
           <SubspacePlane3D key={idx} spec={pl} dark={dark} />
+        ))}
+
+        {spheres.map((sp, idx) => (
+          <TranslucentSphere3D key={idx} spec={sp} dark={dark} />
         ))}
 
         {lines.map((ln, idx) => (

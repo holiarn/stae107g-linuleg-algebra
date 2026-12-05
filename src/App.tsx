@@ -11,6 +11,8 @@ import { Module3SubspacesCoords } from './modules/Module3SubspacesCoords';
 import { Module4Eigen } from './modules/Module4Eigen';
 import { Module5Ortho } from './modules/Module5Ortho';
 import { Module6ExamMastery } from './modules/Module6ExamMastery';
+import { WorkshopView } from './components/WorkshopView';
+import { getWorkshopById } from './data/workshops';
 
 export const App: React.FC = () => {
   const {
@@ -25,6 +27,8 @@ export const App: React.FC = () => {
     recordFinalPracticeAnswer,
     resetFinalPractice,
     recordMockExamResult,
+    markWorkshopSubpartComplete,
+    resetWorkshopProgress,
     resetAllProgress,
   } = useProgress();
 
@@ -59,8 +63,24 @@ export const App: React.FC = () => {
   const currentModuleMeta = MODULES_META.find(
     (m) => m.id === state.activeModule
   );
+  const currentWorkshop =
+    state.activeModule === 'ws11' || state.activeModule === 'ws12'
+      ? getWorkshopById(state.activeModule)
+      : undefined;
 
   const renderActiveView = () => {
+    if (currentWorkshop) {
+      return (
+        <WorkshopView
+          workshop={currentWorkshop}
+          dark={isDark}
+          completedSubparts={state.completedWorkshopSubparts}
+          onCompleteSubpart={markWorkshopSubpartComplete}
+          onResetWorkshop={resetWorkshopProgress}
+        />
+      );
+    }
+
     switch (state.activeModule) {
       case 'overview':
         return (
@@ -184,6 +204,8 @@ export const App: React.FC = () => {
             <span className="truncate text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
               {currentModuleMeta
                 ? `Módúll ${currentModuleMeta.number}: ${currentModuleMeta.title}`
+                : currentWorkshop
+                ? `${currentWorkshop.title}: ${currentWorkshop.subtitle}`
                 : 'STÆ107G · Yfirlit & Prófundirbúningur'}
             </span>
           </div>

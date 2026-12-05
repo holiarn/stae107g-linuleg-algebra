@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 
 export type ModuleId = 'mod1' | 'mod2' | 'mod3' | 'mod4' | 'mod5' | 'mod6';
-export type NavViewId = 'overview' | ModuleId;
+export type WorkshopId = 'ws11' | 'ws12';
+export type NavViewId = 'overview' | ModuleId | WorkshopId;
 
 export interface QuizScore {
   correct: number;
@@ -23,6 +24,7 @@ export interface ProgressState {
   theme: 'dark' | 'light';
   activeModule: NavViewId;
   completedChallenges: Record<string, boolean>;
+  completedWorkshopSubparts: Record<string, boolean>;
   quizScores: Partial<Record<ModuleId, QuizScore>>;
   verificationDeck: VerificationDeckProgress;
   finalExamPractice: FinalExamPracticeProgress;
@@ -35,6 +37,7 @@ const DEFAULT_STATE: ProgressState = {
   theme: 'dark',
   activeModule: 'overview',
   completedChallenges: {},
+  completedWorkshopSubparts: {},
   quizScores: {},
   verificationDeck: { answers: {}, correct: 0 },
   finalExamPractice: { answers: {}, correct: 0 },
@@ -49,6 +52,7 @@ function loadInitialState(): ProgressState {
       theme: parsed.theme === 'light' ? 'light' : 'dark',
       activeModule: parsed.activeModule ?? 'overview',
       completedChallenges: parsed.completedChallenges ?? {},
+      completedWorkshopSubparts: parsed.completedWorkshopSubparts ?? {},
       quizScores: parsed.quizScores ?? {},
       verificationDeck: parsed.verificationDeck ?? { answers: {}, correct: 0 },
       finalExamPractice: parsed.finalExamPractice ?? { answers: {}, correct: 0 },
@@ -246,6 +250,32 @@ export function useProgress() {
     });
   }, []);
 
+  const markWorkshopSubpartComplete = useCallback((subpartId: string) => {
+    setState((prev) => {
+      if (prev.completedWorkshopSubparts[subpartId]) return prev;
+      return {
+        ...prev,
+        completedWorkshopSubparts: {
+          ...prev.completedWorkshopSubparts,
+          [subpartId]: true,
+        },
+      };
+    });
+  }, []);
+
+  const resetWorkshopProgress = useCallback((subpartIds: string[]) => {
+    setState((prev) => {
+      const next = { ...prev.completedWorkshopSubparts };
+      for (const id of subpartIds) {
+        delete next[id];
+      }
+      return {
+        ...prev,
+        completedWorkshopSubparts: next,
+      };
+    });
+  }, []);
+
   const resetAllProgress = useCallback(() => {
     setState((prev) => ({
       ...DEFAULT_STATE,
@@ -266,6 +296,8 @@ export function useProgress() {
     recordFinalPracticeAnswer,
     resetFinalPractice,
     recordMockExamResult,
+    markWorkshopSubpartComplete,
+    resetWorkshopProgress,
     resetAllProgress,
   };
 }
