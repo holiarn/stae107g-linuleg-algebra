@@ -32,11 +32,13 @@ import { ModuleShell, ExamBridgeData } from '../components/ModuleShell';
 import { ChallengeHUD, MicroChallenge } from '../components/ChallengeHUD';
 import { ColorSlider } from '../components/ColorSlider';
 import { LiveCalcCard, texCol, texMat, texNumP } from '../components/LiveCalcCard';
+import { ChangeOfBasisStudio, COB_PRESETS } from '../components/ChangeOfBasisStudio';
 import { MODULE_3_QUESTIONS } from '../data/quizzes';
 import { ModuleId, QuizScore } from '../hooks/useProgress';
 import {
   Layers,
   Compass,
+  ArrowLeftRight,
   CheckCircle2,
   XCircle,
   AlertTriangle,
@@ -175,7 +177,8 @@ export const Module3SubspacesCoords: React.FC<Module3SubspacesCoordsProps> = ({
   onAnswerQuestion,
   onResetQuiz,
 }) => {
-  const [activeTab, setActiveTab] = useState<'subspace' | 'coords'>('subspace');
+  const [activeTab, setActiveTab] = useState<'subspace' | 'coords' | 'cob'>('subspace');
+  const [cobPresetId, setCobPresetId] = useState<string>('lec15_ex3');
 
   // Tab A State
   const [subsetId, setSubsetId] = useState<SubsetId>('line_origin');
@@ -718,7 +721,18 @@ export const Module3SubspacesCoords: React.FC<Module3SubspacesCoordsProps> = ({
               }`}
             >
               <Compass className="h-3.5 w-3.5" />
-              <span>B-hnit & Hnitaskipti</span>
+              <span>B-hnit</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('cob')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                activeTab === 'cob'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+              <span>Hnitaskipti (B ↔ E ↔ C)</span>
             </button>
           </div>
 
@@ -743,13 +757,28 @@ export const Module3SubspacesCoords: React.FC<Module3SubspacesCoordsProps> = ({
                     {s.shortLabel}
                   </button>
                 ))
-              : COORDS_PRESETS.map((p) => (
+              : activeTab === 'coords'
+              ? COORDS_PRESETS.map((p) => (
                   <button
                     key={p.id}
                     onClick={() => handleSelectCoordsPreset(p)}
                     title={p.tooltip}
                     className={`rounded-full px-2.5 py-1 text-xs font-bold border transition ${
                       coordsPresetId === p.id
+                        ? 'bg-indigo-600 text-white border-indigo-500'
+                        : 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))
+              : COB_PRESETS.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => setCobPresetId(p.id)}
+                    title={p.tooltip}
+                    className={`rounded-full px-2.5 py-1 text-xs font-bold border transition ${
+                      cobPresetId === p.id
                         ? 'bg-indigo-600 text-white border-indigo-500'
                         : 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400'
                     }`}
@@ -763,7 +792,13 @@ export const Module3SubspacesCoords: React.FC<Module3SubspacesCoordsProps> = ({
         {/* ==========================================
             TAB A: SUBSPACE TESTER COCKPIT
            ========================================== */}
-        {activeTab === 'subspace' ? (
+        {activeTab === 'cob' ? (
+          <ChangeOfBasisStudio
+            dark={dark}
+            presetId={cobPresetId}
+            onPresetChange={setCobPresetId}
+          />
+        ) : activeTab === 'subspace' ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <div className="lg:col-span-8 space-y-2.5">
               <ChallengeHUD challenges={challenges} />

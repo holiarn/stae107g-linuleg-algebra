@@ -255,6 +255,74 @@ export const EXAM_EXAMPLES: ExamExample[] = [
       ],
     },
   },
+  {
+    id: 'm3-hd7-p2',
+    moduleId: 'mod3',
+    pillLabel: 'Hnitaskipti í margliðurúmi P₂ (Heimadæmi 7 · Dæmi 2 / Prófmynstur)',
+    source: 'STÆ107G · Heimadæmi 7 · Dæmi 2 / Prófmynstur',
+    focus: 'Hnitaskipti í $\\mathbb{P}_2$ · almenna aðferðin',
+    statement:
+      'Látum $\\mathcal{S} = \\{1, x, x^2\\}$ vera staðalgrunninn í margliðurúminu $\\mathbb{P}_2$ og látum $\\mathcal{B} = \\{x^2,\\, (x-1)^2,\\, (x+1)^2\\}$.',
+    statementTex: [
+      r`\mathcal{S} = \{1, x, x^2\}, \qquad \mathcal{B} = \{x^2,\; (x-1)^2,\; (x+1)^2\}, \qquad p(x) = 2 + 4x + 3x^2`,
+    ],
+    parts: [
+      '(1) Sýnið að $\\mathcal{B}$ sé grunnur fyrir $\\mathbb{P}_2$.',
+      '(2) Finnið hnitaskiptafylkin $P_{\\mathcal{S}\\leftarrow\\mathcal{B}}$ og $P_{\\mathcal{B}\\leftarrow\\mathcal{S}}$.',
+      '(3) Finnið $[p]_{\\mathcal{B}}$ fyrir margliðuna $p(x) = 2 + 4x + 3x^2$.',
+    ],
+    steps: [
+      {
+        title: 'Liða margliðurnar út og mynda $P_{\\mathcal{S}\\leftarrow\\mathcal{B}}$',
+        text: 'Skrifum hverja grunn-margliðu í $\\mathcal{B}$ á staðalformi $\\{1, x, x^2\\}$ og setjum hnitavigrana sem dálka í $P_{\\mathcal{S}\\leftarrow\\mathcal{B}}$:',
+        tex: [
+          r`\begin{aligned} x^2 &= 0 + 0x + 1x^2 &&\longmapsto (0,\; 0,\; 1)^T \\ (x-1)^2 &= 1 - 2x + x^2 &&\longmapsto (1,\; -2,\; 1)^T \\ (x+1)^2 &= 1 + 2x + x^2 &&\longmapsto (1,\; 2,\; 1)^T \end{aligned}`,
+          r`P_{\mathcal{S}\leftarrow\mathcal{B}} = \begin{bmatrix} 0 & 1 & 1 \\ 0 & -2 & 2 \\ 1 & 1 & 1 \end{bmatrix}`,
+        ],
+        tip: {
+          kind: 'exam',
+          text: 'Haltu fastri röð grunnsins $\\mathcal{S} = \\{1, x, x^2\\}$ (fastaliður efst, $x^2$ neðst) í öllum dálkum — algengasta villan er að snúa fyrstu og síðustu línu við í einni margliðu.',
+        },
+      },
+      {
+        title: '(1) Sýna að $\\mathcal{B}$ sé grunnur með ákveðu',
+        text: 'Þróum $\\det P_{\\mathcal{S}\\leftarrow\\mathcal{B}}$ eftir fyrsta dálki (tvö núll efst!):',
+        tex: [
+          r`\det P_{\mathcal{S}\leftarrow\mathcal{B}} = 1 \cdot \det\begin{bmatrix} 1 & 1 \\ -2 & 2 \end{bmatrix} = 2 - (-2) = 4 \neq 0`,
+        ],
+        tip: {
+          kind: 'theorem',
+          text: 'Þar sem $\\dim \\mathbb{P}_2 = 3$ og $\\det \\neq 0$, eru margliðurnar $3$ línulega óháðar og mynda því grunn fyrir $\\mathbb{P}_2$.',
+        },
+      },
+      {
+        title: '(2) Finna $P_{\\mathcal{B}\\leftarrow\\mathcal{S}} = P_{\\mathcal{S}\\leftarrow\\mathcal{B}}^{-1}$ með Gauss-Jordan',
+        text: 'Setjum upp aukna fylkið $[P_{\\mathcal{S}\\leftarrow\\mathcal{B}} \\mid I_3]$, víxlum $R_1 \\leftrightarrow R_3$ og eyðum í rudda stallagerð:',
+        tex: [
+          r`\left[\begin{array}{ccc|ccc} 0 & 1 & 1 & 1 & 0 & 0 \\ 0 & -2 & 2 & 0 & 1 & 0 \\ 1 & 1 & 1 & 0 & 0 & 1 \end{array}\right] \sim \left[\begin{array}{ccc|ccc} 1 & 0 & 0 & -1 & 0 & 1 \\ 0 & 1 & 0 & \tfrac{1}{2} & -\tfrac{1}{4} & 0 \\ 0 & 0 & 1 & \tfrac{1}{2} & \tfrac{1}{4} & 0 \end{array}\right]`,
+          r`P_{\mathcal{B}\leftarrow\mathcal{S}} = \begin{bmatrix} -1 & 0 & 1 \\ \tfrac{1}{2} & -\tfrac{1}{4} & 0 \\ \tfrac{1}{2} & \tfrac{1}{4} & 0 \end{bmatrix}`,
+        ],
+      },
+      {
+        title: '(3) Reikna $[p]_{\\mathcal{B}}$ — og almenna prófuppskriftin fyrir $\\mathbb{P}_n$ og $M_{2\\times 2}$',
+        text: 'Lestum $[p]_{\\mathcal{S}} = (2, 4, 3)^T$ úr $p(x) = 2 + 4x + 3x^2$ og margföldum frá vinstri með $P_{\\mathcal{B}\\leftarrow\\mathcal{S}}$:',
+        tex: [
+          r`[p]_{\mathcal{B}} = P_{\mathcal{B}\leftarrow\mathcal{S}}[p]_{\mathcal{S}} = \begin{bmatrix} -1 & 0 & 1 \\ \tfrac{1}{2} & -\tfrac{1}{4} & 0 \\ \tfrac{1}{2} & \tfrac{1}{4} & 0 \end{bmatrix}\begin{bmatrix} 2 \\ 4 \\ 3 \end{bmatrix} = \begin{bmatrix} -2 + 0 + 3 \\ 1 - 1 + 0 \\ 1 + 1 + 0 \end{bmatrix} = \begin{bmatrix} 1 \\ 0 \\ 2 \end{bmatrix}`,
+        ],
+        tip: {
+          kind: 'exam',
+          text: '**Almenna prófbrellan fyrir $\\mathbb{P}_n$ og $M_{2\\times 2}$:** Þegar unnið er utan $\\mathbb{R}^n$, breyttu öllum grunnstökum fyrst í hnitavigra m.t.t. staðalgrunns ($\\{1,x,x^2\\}$ eða $E_{ij}$), raðaðu þeim sem dálkum í $P$, athugaðu $\\det P \\neq 0$, notaðu Gauss-eyðingu eins og venjulega í $\\mathbb{R}^k$, og sannreyndu svo beint í upphaflega rúminu!',
+        },
+      },
+    ],
+    verification: {
+      text: 'Stingdu $[p]_{\\mathcal{B}} = (1, 0, 2)^T$ beint inn í línulegu samantektina í $\\mathbb{P}_2$ og athugaðu $P_{\\mathcal{S}\\leftarrow\\mathcal{B}} P_{\\mathcal{B}\\leftarrow\\mathcal{S}} = I_3$:',
+      tex: [
+        r`1\cdot x^2 + 0\cdot(x - 1)^2 + 2\cdot(x + 1)^2 = x^2 + 2(x^2 + 2x + 1) = 2 + 4x + 3x^2 = p(x) \;\checkmark`,
+        r`\begin{bmatrix} 0 & 1 & 1 \\ 0 & -2 & 2 \\ 1 & 1 & 1 \end{bmatrix}\begin{bmatrix} -1 & 0 & 1 \\ \tfrac{1}{2} & -\tfrac{1}{4} & 0 \\ \tfrac{1}{2} & \tfrac{1}{4} & 0 \end{bmatrix} = \begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 1 \end{bmatrix} = I_3 \;\checkmark`,
+      ],
+    },
+  },
 
   // ───────────────────────── Module 4 ─────────────────────────
   {
