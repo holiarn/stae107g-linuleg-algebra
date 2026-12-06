@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from 'react';
 
 export type ModuleId = 'mod1' | 'mod2' | 'mod3' | 'mod4' | 'mod5' | 'mod6';
 export type WorkshopId = 'ws9' | 'ws10' | 'ws11' | 'ws12';
-export type NavViewId = 'overview' | ModuleId | WorkshopId;
+export type ExtraId = 'extra_injsurj';
+export type NavViewId = 'overview' | ModuleId | WorkshopId | ExtraId;
 
 export interface QuizScore {
   correct: number;
@@ -29,6 +30,7 @@ export interface ProgressState {
   quizScores: Partial<Record<ModuleId, QuizScore>>;
   verificationDeck: VerificationDeckProgress;
   finalExamPractice: FinalExamPracticeProgress;
+  injSurjDrill: QuizScore;
   bestMockExam?: { correct: number; total: number };
 }
 
@@ -43,6 +45,7 @@ const DEFAULT_STATE: ProgressState = {
   quizScores: {},
   verificationDeck: { answers: {}, correct: 0 },
   finalExamPractice: { answers: {}, correct: 0 },
+  injSurjDrill: { correct: 0, total: 6, answers: {} },
 };
 
 function loadInitialState(): ProgressState {
@@ -59,6 +62,7 @@ function loadInitialState(): ProgressState {
       quizScores: parsed.quizScores ?? {},
       verificationDeck: parsed.verificationDeck ?? { answers: {}, correct: 0 },
       finalExamPractice: parsed.finalExamPractice ?? { answers: {}, correct: 0 },
+      injSurjDrill: parsed.injSurjDrill ?? { correct: 0, total: 6, answers: {} },
       bestMockExam: parsed.bestMockExam,
     };
   } catch {
@@ -286,6 +290,43 @@ export function useProgress() {
     });
   }, []);
 
+  const recordInjSurjDrillAnswer = useCallback(
+    (
+      questionId: string,
+      selectedIdx: number,
+      allQuestions: Array<{ id: string; correctIndex: number }>
+    ) => {
+      setState((prev) => {
+        const nextAnswers = {
+          ...prev.injSurjDrill.answers,
+          [questionId]: selectedIdx,
+        };
+        let correct = 0;
+        for (const q of allQuestions) {
+          if (nextAnswers[q.id] === q.correctIndex) {
+            correct++;
+          }
+        }
+        return {
+          ...prev,
+          injSurjDrill: {
+            correct,
+            total: allQuestions.length,
+            answers: nextAnswers,
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const resetInjSurjDrill = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      injSurjDrill: { correct: 0, total: 6, answers: {} },
+    }));
+  }, []);
+
   const resetAllProgress = useCallback(() => {
     setState((prev) => ({
       ...DEFAULT_STATE,
@@ -310,6 +351,8 @@ export function useProgress() {
     recordMockExamResult,
     markWorkshopSubpartComplete,
     resetWorkshopProgress,
+    recordInjSurjDrillAnswer,
+    resetInjSurjDrill,
     resetAllProgress,
   };
 }

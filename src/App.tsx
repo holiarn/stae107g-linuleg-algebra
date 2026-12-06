@@ -18,6 +18,7 @@ import { Module4Eigen } from './modules/Module4Eigen';
 import { Module5Ortho } from './modules/Module5Ortho';
 import { Module6ExamMastery } from './modules/Module6ExamMastery';
 import { WorkshopView } from './components/WorkshopView';
+import { InjectiveSurjectiveStudio } from './components/InjectiveSurjectiveStudio';
 import { getWorkshopById, isWorkshopId } from './data/workshops';
 
 export const App: React.FC = () => {
@@ -36,6 +37,8 @@ export const App: React.FC = () => {
     recordMockExamResult,
     markWorkshopSubpartComplete,
     resetWorkshopProgress,
+    recordInjSurjDrillAnswer,
+    resetInjSurjDrill,
     resetAllProgress,
   } = useProgress();
 
@@ -203,6 +206,15 @@ export const App: React.FC = () => {
             onRecordMockExam={recordMockExamResult}
           />
         );
+      case 'extra_injsurj':
+        return (
+          <InjectiveSurjectiveStudio
+            dark={isDark}
+            drillScore={state.injSurjDrill}
+            onAnswerDrill={recordInjSurjDrillAnswer}
+            onResetDrill={resetInjSurjDrill}
+          />
+        );
       default:
         return null;
     }
@@ -268,6 +280,8 @@ export const App: React.FC = () => {
                 ? `Módúll ${currentModuleMeta.number}: ${currentModuleMeta.title}`
                 : currentWorkshop
                 ? `${currentWorkshop.title}: ${currentWorkshop.subtitle}`
+                : state.activeModule === 'extra_injsurj'
+                ? 'Aukaefni: Eintæk, Átæk & Gagntæk föll'
                 : 'STÆ107G · Yfirlit & Prófundirbúningur'}
             </span>
           </div>

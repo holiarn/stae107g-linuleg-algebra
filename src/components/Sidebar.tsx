@@ -11,6 +11,7 @@ import {
   RotateCcw,
   X,
   PanelLeftClose,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { NavViewId, ProgressState } from '../hooks/useProgress';
 import { MODULES_META, MODULE_GROUPS, ModuleMeta } from '../data/modulesMeta';
@@ -399,6 +400,77 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        {/* Aukaefni (Deep Dive Studio) */}
+        <div>
+          <div className="px-2 mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            <span>AUKAEFNI (DJÚPKÖFUN)</span>
+          </div>
+          <div className="space-y-1.5">
+            {(() => {
+              const isActive = progress.activeModule === 'extra_injsurj';
+              const drillCorrect = progress.injSurjDrill?.correct ?? 0;
+              const drillDone = drillCorrect === 6;
+
+              return (
+                <button
+                  onClick={() => {
+                    onSelectView('extra_injsurj');
+                    onCloseMobile();
+                  }}
+                  className={`group w-full text-left rounded-xl p-3 transition-all border ${
+                    isActive
+                      ? 'bg-violet-600/15 dark:bg-violet-500/15 border-violet-500/60 shadow-xs'
+                      : 'border-transparent hover:bg-slate-200/60 dark:hover:bg-slate-800/60'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+                          isActive
+                            ? 'bg-violet-600 text-white'
+                            : 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30'
+                        }`}
+                      >
+                        <ArrowLeftRight className="h-3.5 w-3.5" />
+                      </span>
+                      <span
+                        className={`text-sm font-semibold leading-tight ${
+                          isActive
+                            ? 'text-violet-700 dark:text-violet-300'
+                            : 'text-slate-800 dark:text-slate-200'
+                        }`}
+                      >
+                        Eintæk &amp; Átæk föll
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-bold ${
+                          drillDone
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {drillCorrect}/6
+                      </span>
+                      {drillDone && (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                      )}
+                    </div>
+                  </div>
+
+                  <p className="mt-1 pl-8 text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
+                    Myndræn kennsla, vendistök &amp; æfingar
+                  </p>
+                </button>
+              );
+            })()}
           </div>
         </div>
       </div>
