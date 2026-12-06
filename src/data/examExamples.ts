@@ -214,6 +214,60 @@ export const EXAM_EXAMPLES: ExamExample[] = [
       tex: [r`4 - 1 - 2 = 1 \;\checkmark \qquad 2 + 2 + 6 = 10 \;\checkmark \qquad 4 - 1 - 4 = -1 \;\checkmark`],
     },
   },
+  {
+    id: 'm2-2018-d3a',
+    moduleId: 'mod2',
+    pillLabel: 'Lokapróf 2018 · Dæmi 3(a) (Er vörpunin T línuleg?)',
+    source: 'STÆ107G · 11. des. 2018 · Dæmi 3(a) (10%)',
+    focus: 'Sönnun á línuleika vörpunar',
+    statement:
+      'Skilgreinum vörpunina $T: \\mathbb{R}^2 \\to \\mathbb{R}^2$ með $T(x_1, x_2) = (0,\\, 2x_1 - 4x_2)$. Er $T$ línuleg vörpun? Rökstyðjið.',
+    statementTex: [r`T(x_1, x_2) = (0,\; 2x_1 - 4x_2)`],
+    steps: [
+      {
+        title: 'Aðferð 1: Skilgreiningin (öruggasta prófleiðin)',
+        text: 'Látum $\\mathbf{u} = (u_1, u_2)$ og $\\mathbf{v} = (v_1, v_2)$ vera tvo vigra í $\\mathbb{R}^2$ og $c \\in \\mathbb{R}$. Til að $T$ sé línuleg þarf hún að varðveita bæði **samlagningu** og **skölun**:',
+        tex: [
+          r`\text{(1) } T(\mathbf{u} + \mathbf{v}) = T(\mathbf{u}) + T(\mathbf{v}), \qquad \text{(2) } T(c\mathbf{u}) = cT(\mathbf{u})`,
+        ],
+      },
+      {
+        title: 'Sannreyna samlagningarreglu',
+        text: 'Reiknum $T(\\mathbf{u} + \\mathbf{v})$ og slítum í sundur:',
+        tex: [
+          r`\begin{aligned} T(\mathbf{u} + \mathbf{v}) &= T(u_1 + v_1,\; u_2 + v_2) \\ &= \big(0,\; 2(u_1 + v_1) - 4(u_2 + v_2)\big) \\ &= (0,\; 2u_1 - 4u_2) + (0,\; 2v_1 - 4v_2) = T(\mathbf{u}) + T(\mathbf{v}) \;\checkmark \end{aligned}`,
+        ],
+      },
+      {
+        title: 'Sannreyna skölunarreglu',
+        text: 'Reiknum $T(c\\mathbf{u})$ og tökum $c$ út fyrir sviga:',
+        tex: [
+          r`T(c\mathbf{u}) = T(cu_1, cu_2) = (0,\; 2cu_1 - 4cu_2) = c(0,\; 2u_1 - 4u_2) = cT(\mathbf{u}) \;\checkmark`,
+        ],
+        tip: {
+          kind: 'theorem',
+          text: 'Bæði skilyrðin standast fyrir öll $\\mathbf{u}, \\mathbf{v} \\in \\mathbb{R}^2$ og $c \\in \\mathbb{R}$, svo $T$ er **línuleg vörpun**.',
+        },
+      },
+      {
+        title: 'Aðferð 2: Fylkjaform (styttri leiðin) & algengar gildrur',
+        text: 'Einnig má rita vörpunina beint sem fylkjamargföldun $T(\\mathbf{x}) = A\\mathbf{x}$ og vísa í setninguna um að sérhver fylkjavörpun sé línuleg:',
+        tex: [
+          r`T\begin{bmatrix} x_1 \\ x_2 \end{bmatrix} = \begin{bmatrix} 0 \\ 2x_1 - 4x_2 \end{bmatrix} = \begin{bmatrix} 0 & 0 \\ 2 & -4 \end{bmatrix}\begin{bmatrix} x_1 \\ x_2 \end{bmatrix}`,
+        ],
+        tip: {
+          kind: 'exam',
+          text: '**Algengar gildrur á prófi:** Ef fastaliður bætist við (t.d. $(1, 2x_1 - 4x_2)$ þá er $T(\\mathbf{0}) \\neq \\mathbf{0}$) eða ef ólínulegir liðir birtast ($x_1^2$, $x_1 x_2$, $|x_1|$), þá er $T$ **ekki** línuleg — nefndu þá eitt konkret tölulegt mótdæmi (t.d. $T(\\mathbf{0}) \\neq \\mathbf{0}$ eða $T(2\\mathbf{u}) \\neq 2T(\\mathbf{u})$)!',
+        },
+      },
+    ],
+    verification: {
+      text: 'Fljót athugun á prófi: berðu saman $T(\\mathbf{0}) = \\mathbf{0}$ og prófaðu einingavigrana $\\mathbf{e}_1 + \\mathbf{e}_2$:',
+      tex: [
+        r`T(0,0) = (0,0) \;\checkmark, \qquad T(1,1) = (0,-2) = (0,2) + (0,-4) = T(1,0) + T(0,1) \;\checkmark`,
+      ],
+    },
+  },
 
   // ───────────────────────── Module 3 ─────────────────────────
   {
@@ -252,6 +306,63 @@ export const EXAM_EXAMPLES: ExamExample[] = [
       text: 'Rúmfræðilegt innsæi: $x_1^2 - x_2^2 = (x_1 - x_2)(x_1 + x_2) = 0$, svo $W$ er sammengi tveggja lína gegnum upphafspunkt — „X“ — og summa vigra á sitt hvorri línu lendir utan X-sins:',
       tex: [
         r`W = \{x_2 = x_1\} \cup \{x_2 = -x_1\}, \qquad (1,1) + (1,-1) = (2,0) \notin W \;\checkmark`,
+      ],
+    },
+  },
+  {
+    id: 'm3-2014-d3',
+    moduleId: 'mod3',
+    pillLabel: 'Lokapróf 2014 · Dæmi 3 (Fylki vörpunar í grunni B: [T]_B = P⁻¹BP)',
+    source: 'STÆ107G · Des. 2014 · Dæmi 3',
+    focus: 'Vörpunarfylki $[T]_{\\mathcal{B}} = P^{-1}BP$',
+    statement:
+      'Gefið er vigramengið $\\mathcal{B}$ í $\\mathbb{R}^3$, fylkið $B$ og línulega vörpunin $T(\\mathbf{x}) = B\\mathbf{x}$:',
+    statementTex: [
+      r`\mathcal{B} = \left\{\begin{bmatrix}1\\1\\1\end{bmatrix},\; \begin{bmatrix}1\\-1\\1\end{bmatrix},\; \begin{bmatrix}1\\1\\0\end{bmatrix}\right\}, \qquad B = \begin{bmatrix}2 & 1 & 2\\ 0 & 3 & 2\\ 1 & -1 & 1\end{bmatrix}, \qquad T(\mathbf{x}) = B\mathbf{x}`,
+    ],
+    parts: [
+      '(i) Sýnið að $\\mathcal{B}$ sé grunnur fyrir $\\mathbb{R}^3$.',
+      '(ii) Finnið hnitaskiptafylkið $P$ frá $\\mathcal{B}$ yfir í staðalgrunninn $\\mathcal{E}$.',
+      '(iii) Finnið fylki vörpunarinnar $[T]_{\\mathcal{B}}$ m.t.t. grunnsins $\\mathcal{B}$.',
+    ],
+    steps: [
+      {
+        title: '(i)–(ii) Mynda $P = P_{\\mathcal{E}\\leftarrow\\mathcal{B}}$ og sýna $\\det P \\neq 0$',
+        text: 'Setjum vigra $\\mathcal{B}$ sem dálka í hnitaskiptafylkið $P$ (það er beint svarið við (ii)!). Þróum $\\det P$ eftir 3. dálki þar sem neðsta stakið er $0$:',
+        tex: [
+          r`P = P_{\mathcal{E}\leftarrow\mathcal{B}} = \begin{bmatrix} 1 & 1 & 1 \\ 1 & -1 & 1 \\ 1 & 1 & 0 \end{bmatrix}`,
+          r`\det P = 1\det\begin{bmatrix} 1 & -1 \\ 1 & 1 \end{bmatrix} - 1\det\begin{bmatrix} 1 & 1 \\ 1 & 1 \end{bmatrix} + 0 = (1 + 1) - 0 = 2 \neq 0`,
+        ],
+        tip: {
+          kind: 'theorem',
+          text: 'Þar sem $\\det P = 2 \\neq 0$ eru $3$ vigrar í $\\mathbb{R}^3$ línulega óháðir og spanna allt $\\mathbb{R}^3$, svo $\\mathcal{B}$ er **grunnur**.',
+        },
+      },
+      {
+        title: 'Finna $P^{-1}$ með Gauss-Jordan: $[P \\mid I_3] \\sim [I_3 \\mid P^{-1}]$',
+        text: 'Línuaðgerðir á $[P \\mid I_3]$ ($R_2 - R_1$, $R_3 - R_1$, síðan $R_2 \\leftrightarrow R_3$ og eytt upp á við):',
+        tex: [
+          r`\left[\begin{array}{ccc|ccc} 1 & 1 & 1 & 1 & 0 & 0 \\ 1 & -1 & 1 & 0 & 1 & 0 \\ 1 & 1 & 0 & 0 & 0 & 1 \end{array}\right] \sim \left[\begin{array}{ccc|ccc} 1 & 0 & 0 & -\tfrac{1}{2} & \tfrac{1}{2} & 1 \\ 0 & 1 & 0 & \tfrac{1}{2} & -\tfrac{1}{2} & 0 \\ 0 & 0 & 1 & 1 & 0 & -1 \end{array}\right]`,
+          r`P^{-1} = \begin{bmatrix} -\tfrac{1}{2} & \tfrac{1}{2} & 1 \\ \tfrac{1}{2} & -\tfrac{1}{2} & 0 \\ 1 & 0 & -1 \end{bmatrix}`,
+        ],
+      },
+      {
+        title: '(iii) Reikna $BP$ og $[T]_{\\mathcal{B}} = P^{-1}BP$',
+        text: 'Reiknum fyrst $BP$ (myndir grunnvigranna $T(\\mathbf{b}_1), T(\\mathbf{b}_2), T(\\mathbf{b}_3)$) og færum síðan yfir í $\\mathcal{B}$-hnit með $P^{-1}$:',
+        tex: [
+          r`BP = \begin{bmatrix} 2 & 1 & 2 \\ 0 & 3 & 2 \\ 1 & -1 & 1 \end{bmatrix}\begin{bmatrix} 1 & 1 & 1 \\ 1 & -1 & 1 \\ 1 & 1 & 0 \end{bmatrix} = \begin{bmatrix} 5 & 3 & 3 \\ 5 & -1 & 3 \\ 1 & 3 & 0 \end{bmatrix}`,
+          r`[T]_{\mathcal{B}} = P^{-1}(BP) = \begin{bmatrix} -\tfrac{1}{2} & \tfrac{1}{2} & 1 \\ \tfrac{1}{2} & -\tfrac{1}{2} & 0 \\ 1 & 0 & -1 \end{bmatrix}\begin{bmatrix} 5 & 3 & 3 \\ 5 & -1 & 3 \\ 1 & 3 & 0 \end{bmatrix} = \begin{bmatrix} 1 & 1 & 0 \\ 0 & 2 & 0 \\ 4 & 0 & 3 \end{bmatrix}`,
+        ],
+        tip: {
+          kind: 'exam',
+          text: '**Flýtileið án brota:** Dálkar $[T]_{\\mathcal{B}}$ eru nákvæmlega $[T(\\mathbf{b}_j)]_{\\mathcal{B}}$, svo á prófi má einnig radðeyða $[P \\mid BP] \\sim [I_3 \\mid [T]_{\\mathcal{B}}]$ í einni lotu!',
+        },
+      },
+    ],
+    verification: {
+      text: 'Snilldar sannreyning án allra brota: athugaðu að $P[T]_{\\mathcal{B}} = BP$ og $PP^{-1} = I_3$!',
+      tex: [
+        r`P[T]_{\mathcal{B}} = \begin{bmatrix} 1 & 1 & 1 \\ 1 & -1 & 1 \\ 1 & 1 & 0 \end{bmatrix}\begin{bmatrix} 1 & 1 & 0 \\ 0 & 2 & 0 \\ 4 & 0 & 3 \end{bmatrix} = \begin{bmatrix} 5 & 3 & 3 \\ 5 & -1 & 3 \\ 1 & 3 & 0 \end{bmatrix} = BP \;\checkmark`,
       ],
     },
   },

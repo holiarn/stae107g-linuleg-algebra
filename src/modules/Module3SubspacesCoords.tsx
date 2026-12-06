@@ -32,7 +32,7 @@ import { ModuleShell, ExamBridgeData } from '../components/ModuleShell';
 import { ChallengeHUD, MicroChallenge } from '../components/ChallengeHUD';
 import { ColorSlider } from '../components/ColorSlider';
 import { LiveCalcCard, texCol, texMat, texNumP } from '../components/LiveCalcCard';
-import { ChangeOfBasisStudio, COB_PRESETS } from '../components/ChangeOfBasisStudio';
+import { ChangeOfBasisStudio } from '../components/ChangeOfBasisStudio';
 import { MODULE_3_QUESTIONS } from '../data/quizzes';
 import { ModuleId, QuizScore } from '../hooks/useProgress';
 import {
@@ -178,7 +178,6 @@ export const Module3SubspacesCoords: React.FC<Module3SubspacesCoordsProps> = ({
   onResetQuiz,
 }) => {
   const [activeTab, setActiveTab] = useState<'subspace' | 'coords' | 'cob'>('subspace');
-  const [cobPresetId, setCobPresetId] = useState<string>('lec15_ex3');
 
   // Tab A State
   const [subsetId, setSubsetId] = useState<SubsetId>('line_origin');
@@ -732,7 +731,7 @@ export const Module3SubspacesCoords: React.FC<Module3SubspacesCoordsProps> = ({
               }`}
             >
               <ArrowLeftRight className="h-3.5 w-3.5" />
-              <span>Hnitaskipti (B ↔ E ↔ C)</span>
+              <span>Hnitaskipti &amp; [T]_B</span>
             </button>
           </div>
 
@@ -772,20 +771,7 @@ export const Module3SubspacesCoords: React.FC<Module3SubspacesCoordsProps> = ({
                     {p.label}
                   </button>
                 ))
-              : COB_PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => setCobPresetId(p.id)}
-                    title={p.tooltip}
-                    className={`rounded-full px-2.5 py-1 text-xs font-bold border transition ${
-                      cobPresetId === p.id
-                        ? 'bg-indigo-600 text-white border-indigo-500'
-                        : 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
+              : null}
           </div>
         </div>
 
@@ -793,11 +779,7 @@ export const Module3SubspacesCoords: React.FC<Module3SubspacesCoordsProps> = ({
             TAB A: SUBSPACE TESTER COCKPIT
            ========================================== */}
         {activeTab === 'cob' ? (
-          <ChangeOfBasisStudio
-            dark={dark}
-            presetId={cobPresetId}
-            onPresetChange={setCobPresetId}
-          />
+          <ChangeOfBasisStudio dark={dark} />
         ) : activeTab === 'subspace' ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <div className="lg:col-span-8 space-y-2.5">

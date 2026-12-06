@@ -3,6 +3,8 @@ import {
   Vec2,
   Mat2,
   det2,
+  inv2,
+  mulMat2,
   mulMat2Vec2,
   scale2,
   basisToMat2,
@@ -27,6 +29,7 @@ import {
   GraduationCap,
   Grid,
   Compass,
+  Sparkles,
 } from 'lucide-react';
 
 export interface CobPreset {
@@ -72,6 +75,91 @@ export const COB_PRESETS: CobPreset[] = [
     defaultX: [2, 4],
   },
 ];
+
+export interface TbPreset {
+  id: string;
+  label: string;
+  tooltip: string;
+  b1: Vec2;
+  b2: Vec2;
+  matB: Mat2;
+  defaultX: Vec2;
+}
+
+export const TB_PRESETS: TbPreset[] = [
+  {
+    id: 'eigen_diag',
+    label: 'Teygja eftir eigingrunni → hornalínufylki!',
+    tooltip: 'B = [[2,1],[1,2]], B = {(1,1), (1,-1)} ⇒ [T]_B = diag(3, 1)',
+    b1: [1, 1],
+    b2: [1, -1],
+    matB: [
+      [2, 1],
+      [1, 2],
+    ],
+    defaultX: [2, 0],
+  },
+  {
+    id: 'skew_reflect',
+    label: 'Speglun í skekktum grunni',
+    tooltip: 'Speglun um y = x í grunni B = {(2,1), (0,1)}',
+    b1: [2, 1],
+    b2: [0, 1],
+    matB: [
+      [0, 1],
+      [1, 0],
+    ],
+    defaultX: [2, 3],
+  },
+  {
+    id: 'int_shear',
+    label: 'Skekking í almennum grunni',
+    tooltip: 'Heiltöludæmi: B = {(1,1), (1,2)}, det P = 1',
+    b1: [1, 1],
+    b2: [1, 2],
+    matB: [
+      [1, 1],
+      [0, 2],
+    ],
+    defaultX: [1, 1],
+  },
+];
+
+export interface TransformInBasis2DResult {
+  P: Mat2;
+  PInv: Mat2 | null;
+  BP: Mat2;
+  TB: Mat2 | null;
+  detP: number;
+  isSingular: boolean;
+  isDiagonal: boolean;
+}
+
+/**
+ * Computes [T]_B = P^{-1} B P for T(x) = B x relative to basis B = {columns of P}.
+ */
+export function computeTransformInBasis2D(
+  matB: Mat2,
+  P: Mat2,
+  eps = 1e-4
+): TransformInBasis2DResult {
+  const detP = det2(P);
+  const PInv = inv2(P, eps);
+  const BP = mulMat2(matB, P);
+  const TB = PInv ? mulMat2(PInv, BP) : null;
+  const isDiagonal = Boolean(
+    TB && Math.abs(TB[0][1]) < eps && Math.abs(TB[1][0]) < eps
+  );
+  return {
+    P,
+    PInv,
+    BP,
+    TB,
+    detP,
+    isSingular: !PInv,
+    isDiagonal,
+  };
+}
 
 // ==========================================
 // Pure Rational Formatting & Gauss-Jordan Helpers
@@ -325,24 +413,37 @@ const NumericCell: React.FC<NumericCellProps> = ({
 // Main ChangeOfBasisStudio Component
 // ==========================================
 
+type StudioMode = 'vectors' | 'transform';
 type GridMode = 'E' | 'B' | 'C' | 'BC';
 type WalkStep = 1 | 2 | 3 | null;
 type SolverMethod = 'inverse' | 'gauss';
 
 export interface ChangeOfBasisStudioProps {
   dark: boolean;
-  presetId: string;
-  onPresetChange: (presetId: string) => void;
+  presetId?: string;
+  onPresetChange?: (presetId: string) => void;
 }
 
 export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
   dark,
-  presetId,
+  presetId: controlledPresetId,
   onPresetChange,
 }) => {
   const pal = getGraphPalette(dark);
 
+  const [studioMode, setStudioMode] = useState<StudioMode>('vectors');
+
+  // Mode A state (Vector coordinate changes B <-> E <-> C)
   const initialPreset = COB_PRESETS[0];
+  const [internalCobPresetId, setInternalCobPresetId] = useState<string>(
+    controlledPresetId ?? initialPreset.id
+  );
+  const activeCobPresetId = controlledPresetId ?? internalCobPresetId;
+  const setCobPresetId = (id: string) => {
+    setInternalCobPresetId(id);
+    onPresetChange?.(id);
+  };
+
   const [b1, setB1] = useState<Vec2>([...initialPreset.b1]);
   const [b2, setB2] = useState<Vec2>([...initialPreset.b2]);
   const [c1, setC1] = useState<Vec2>([...initialPreset.c1]);
@@ -353,8 +454,20 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
   const [walkStep, setWalkStep] = useState<WalkStep>(null);
   const [solverMethod, setSolverMethod] = useState<SolverMethod>('inverse');
 
+  // Mode B state (Transformation in basis B: [T]_B = P^{-1} B P)
+  const initialTbPreset = TB_PRESETS[0];
+  const [tbPresetId, setTbPresetId] = useState<string>(initialTbPreset.id);
+  const [tbB1, setTbB1] = useState<Vec2>([...initialTbPreset.b1]);
+  const [tbB2, setTbB2] = useState<Vec2>([...initialTbPreset.b2]);
+  const [matB, setMatB] = useState<Mat2>([
+    [...initialTbPreset.matB[0]],
+    [...initialTbPreset.matB[1]],
+  ]);
+  const [tbX, setTbX] = useState<Vec2>([...initialTbPreset.defaultX]);
+  const [tbStep, setTbStep] = useState<WalkStep>(null);
+
   useEffect(() => {
-    const found = COB_PRESETS.find((p) => p.id === presetId);
+    const found = COB_PRESETS.find((p) => p.id === activeCobPresetId);
     if (!found) return;
     setB1([...found.b1]);
     setB2([...found.b2]);
@@ -363,7 +476,16 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
     setXVec([...found.defaultX]);
     setWalkStep(null);
     setGridMode('BC');
-  }, [presetId]);
+  }, [activeCobPresetId]);
+
+  const handleSelectTbPreset = (p: TbPreset) => {
+    setTbPresetId(p.id);
+    setTbB1([...p.b1]);
+    setTbB2([...p.b2]);
+    setMatB([[...p.matB[0]], [...p.matB[1]]]);
+    setTbX([...p.defaultX]);
+    setTbStep(null);
+  };
 
   const PB = useMemo(() => basisToMat2(b1, b2), [b1, b2]);
   const PC = useMemo(() => basisToMat2(c1, c2), [c1, c2]);
@@ -531,7 +653,7 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
           color: pal.secondary,
           snap: 0.5,
           onDrag: (next) => {
-            onPresetChange('custom');
+            setCobPresetId('custom');
             setB1(next);
           },
         },
@@ -541,7 +663,7 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
           color: pal.secondary,
           snap: 0.5,
           onDrag: (next) => {
-            onPresetChange('custom');
+            setCobPresetId('custom');
             setB2(next);
           },
         }
@@ -581,7 +703,7 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
           color: pal.tertiary,
           snap: 0.5,
           onDrag: (next) => {
-            onPresetChange('custom');
+            setCobPresetId('custom');
             setC1(next);
           },
         },
@@ -591,7 +713,7 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
           color: pal.tertiary,
           snap: 0.5,
           onDrag: (next) => {
-            onPresetChange('custom');
+            setCobPresetId('custom');
             setC2(next);
           },
         }
@@ -633,6 +755,170 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
     onPresetChange,
   ]);
 
+  // Mode B derived calculations ([T]_B = P^{-1} B P)
+  const tbP = useMemo(() => basisToMat2(tbB1, tbB2), [tbB1, tbB2]);
+  const tbRes = useMemo(
+    () => computeTransformInBasis2D(matB, tbP, 1e-4),
+    [matB, tbP]
+  );
+  const tbImageX = useMemo<Vec2>(() => mulMat2Vec2(matB, tbX), [matB, tbX]);
+  const tbXInB = useMemo<Vec2 | null>(
+    () => (tbRes.PInv ? mulMat2Vec2(tbRes.PInv, tbX) : null),
+    [tbRes.PInv, tbX]
+  );
+  const tbImageInB = useMemo<Vec2 | null>(
+    () => (tbRes.PInv ? mulMat2Vec2(tbRes.PInv, tbImageX) : null),
+    [tbRes.PInv, tbImageX]
+  );
+
+  const tbRange = useMemo(() => {
+    const vals = [
+      tbB1[0],
+      tbB1[1],
+      tbB2[0],
+      tbB2[1],
+      tbX[0],
+      tbX[1],
+      tbImageX[0],
+      tbImageX[1],
+    ];
+    const maxAbs = Math.max(4, ...vals.map((v) => Math.abs(v)));
+    return Math.min(12, Math.max(5, Math.ceil(maxAbs * 1.2)));
+  }, [tbB1, tbB2, tbX, tbImageX]);
+
+  const tbVisuals = useMemo(() => {
+    const grids: BasisGrid2DSpec[] = [];
+    const lines: Line2DSpec[] = [];
+    const segments: Segment2DSpec[] = [];
+    const vectors: Vector2DSpec[] = [];
+
+    if (!tbRes.isSingular) {
+      grids.push({
+        b1: tbB1,
+        b2: tbB2,
+        color: adaptGraphColor(pal.secondary, dark),
+        lineWidth: tbStep === 2 ? 0.75 : 1.25,
+        count: 9,
+      });
+    } else {
+      const dom =
+        Math.hypot(tbB1[0], tbB1[1]) >= Math.hypot(tbB2[0], tbB2[1])
+          ? tbB1
+          : tbB2;
+      if (Math.hypot(dom[0], dom[1]) > 1e-4) {
+        lines.push({
+          dir: dom,
+          color: pal.error,
+          dashed: true,
+          width: 2.4,
+          label: 'Hrunið 1D spann (B)!',
+        });
+      }
+    }
+
+    vectors.push(
+      { to: tbB1, color: pal.secondary, label: 'b₁', width: 2.5 },
+      { to: tbB2, color: pal.secondary, label: 'b₂', width: 2.5 }
+    );
+
+    if (tbXInB && !tbRes.isSingular && (tbStep === 1 || tbStep === null)) {
+      const pX1 = scale2(tbB1, tbXInB[0]);
+      const pX2 = scale2(tbB2, tbXInB[1]);
+      segments.push(
+        { from: [0, 0], to: pX1, color: pal.secondary, dashed: true, width: 1.7 },
+        { from: pX1, to: tbX, color: pal.secondary, dashed: true, width: 1.7 },
+        { from: pX2, to: tbX, color: pal.secondary, dashed: true, width: 1.4 }
+      );
+    }
+
+    if (tbImageInB && !tbRes.isSingular && (tbStep === 3 || tbStep === null)) {
+      const pY1 = scale2(tbB1, tbImageInB[0]);
+      const pY2 = scale2(tbB2, tbImageInB[1]);
+      segments.push(
+        { from: [0, 0], to: pY1, color: pal.tertiary, dashed: true, width: 1.7 },
+        { from: pY1, to: tbImageX, color: pal.tertiary, dashed: true, width: 1.7 },
+        { from: pY2, to: tbImageX, color: pal.tertiary, dashed: true, width: 1.4 }
+      );
+    }
+
+    vectors.push({
+      to: tbX,
+      color: pal.primary,
+      label: 'x',
+      width: tbStep === 1 ? 3.4 : 2.8,
+      glow: tbStep === 1,
+    });
+
+    if (tbStep !== 1) {
+      vectors.push(
+        {
+          from: tbX,
+          to: tbImageX,
+          color: tbStep === 2 ? pal.target : pal.dashed,
+          label: tbStep === 2 ? 'T(x) = Bx' : undefined,
+          dashed: true,
+          width: tbStep === 2 ? 2.6 : 1.6,
+        },
+        {
+          to: tbImageX,
+          color: pal.target,
+          label: 'T(x) = Bx',
+          width: 3.4,
+          glow: tbStep === 2 || tbStep === 3 || tbStep === null,
+        }
+      );
+    }
+
+    const handles: DraggableHandle2D[] = [
+      {
+        id: 'tb_b1',
+        position: tbB1,
+        color: pal.secondary,
+        snap: 0.5,
+        onDrag: (next) => {
+          setTbPresetId('custom');
+          setTbB1(next);
+        },
+      },
+      {
+        id: 'tb_b2',
+        position: tbB2,
+        color: pal.secondary,
+        snap: 0.5,
+        onDrag: (next) => {
+          setTbPresetId('custom');
+          setTbB2(next);
+        },
+      },
+      {
+        id: 'tb_x',
+        position: tbX,
+        color: pal.primary,
+        snap: 0.5,
+        onDrag: (next) => setTbX(next),
+      },
+    ];
+
+    return { grids, lines, segments, vectors, handles };
+  }, [tbB1, tbB2, tbX, tbImageX, tbXInB, tbImageInB, tbRes.isSingular, tbStep, pal, dark]);
+
+  const tbStepCaption = useMemo(() => {
+    if (tbStep === 1) {
+      return tbXInB
+        ? `Skref 1 (P): Úr B-hnitum [x]_B = (${fmtFracText(tbXInB[0])}, ${fmtFracText(tbXInB[1])})ᵀ yfir í venjulegan vigur x = (${fmtFracText(tbX[0])}, ${fmtFracText(tbX[1])})ᵀ.`
+        : 'Skref 1 (P): Grunnur B verður að vera línulega óháður (det P ≠ 0).';
+    }
+    if (tbStep === 2) {
+      return `Skref 2 (B): Fylkið B verkar á x í venjulegum hnitum: T(x) = Bx = (${fmtFracText(tbImageX[0])}, ${fmtFracText(tbImageX[1])})ᵀ.`;
+    }
+    if (tbStep === 3) {
+      return tbImageInB
+        ? `Skref 3 (P⁻¹): Lesum útkomuna Bx aftur á B-grindina: [T(x)]_B = P⁻¹Bx = (${fmtFracText(tbImageInB[0])}, ${fmtFracText(tbImageInB[1])})ᵀ.`
+        : 'Skref 3 (P⁻¹): P⁻¹ er ekki til þegar det P = 0.';
+    }
+    return 'Beina leiðin yfir toppinn [T]_B = P⁻¹BP gefur sömu B-hnit og krókaleiðin P → B → P⁻¹!';
+  }, [tbStep, tbXInB, tbX, tbImageX, tbImageInB]);
+
   const activeWalkCaption = useMemo(() => {
     if (walkStep === 1) {
       return xB
@@ -652,7 +938,577 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
 
   return (
     <div className="space-y-3">
-      {(isBSingular || isCSingular) && (
+      {/* Top Studio Mode Switcher + Mode-Specific Presets */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/70 p-2">
+        <div className="inline-flex flex-wrap rounded-lg bg-slate-200/80 dark:bg-slate-950 p-0.5 border border-slate-300/60 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => setStudioMode('vectors')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition ${
+              studioMode === 'vectors'
+                ? 'bg-indigo-600 text-white shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            <span>Hnitaskipti vigurs (B ↔ E ↔ C)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStudioMode('transform')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition ${
+              studioMode === 'transform'
+                ? 'bg-indigo-600 text-white shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Vörpun í grunni B ([T]_B = P⁻¹ B P)</span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {studioMode === 'vectors'
+            ? COB_PRESETS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setCobPresetId(p.id)}
+                  title={p.tooltip}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold border transition ${
+                    activeCobPresetId === p.id
+                      ? 'bg-indigo-600 text-white border-indigo-500'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))
+            : TB_PRESETS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => handleSelectTbPreset(p)}
+                  title={p.tooltip}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold border transition ${
+                    tbPresetId === p.id
+                      ? 'bg-indigo-600 text-white border-indigo-500'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-indigo-400'
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+        </div>
+      </div>
+
+      {studioMode === 'transform' ? (
+        /* ==========================================
+           MODE B: TRANSFORMATION IN BASIS B ([T]_B = P^{-1} B P)
+           ========================================== */
+        <div className="space-y-3">
+          {tbRes.isSingular && (
+            <div className="rounded-xl border border-rose-500/60 bg-rose-500/15 px-3.5 py-2.5 flex items-center gap-2.5 text-xs font-bold text-rose-800 dark:text-rose-200">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-500" />
+              <span>
+                Ekki grunnur! Dálkar P eru línulega háðir (det P = 0).
+              </span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            {/* LEFT COLUMN (7/12): 3-Step Toggle + Plane2D + 4 Readout Chips */}
+            <div className="lg:col-span-7 space-y-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                {(
+                  [
+                    [1, 'Skref 1: P (úr B-hnitum í venjuleg hnit)'],
+                    [2, 'Skref 2: B (beita vörpuninni T)'],
+                    [3, 'Skref 3: P⁻¹ (lesa útkomu í B-hnitum)'],
+                  ] as const
+                ).map(([s, lbl]) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setTbStep((prev) => (prev === s ? null : s))}
+                    className={`rounded-xl py-1.5 px-2.5 text-[11px] font-bold border transition text-left sm:text-center ${
+                      tbStep === s
+                        ? 'bg-indigo-600 text-white border-indigo-500 shadow-2xs'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-indigo-400'
+                    }`}
+                  >
+                    {lbl}
+                  </button>
+                ))}
+              </div>
+
+              <Plane2D
+                range={tbRange}
+                dark={dark}
+                faintStandardGrid={tbStep !== 2}
+                customGrids={tbVisuals.grids}
+                lines={tbVisuals.lines}
+                segments={tbVisuals.segments}
+                vectors={tbVisuals.vectors}
+                draggableHandles={tbVisuals.handles}
+                helperHint="Dragðu x (bláan) eða grunnvigrana b₁, b₂ á myndinni · Shift fyrir fínstillingu"
+                className="h-[385px] xl:h-[440px]"
+              />
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 px-3 py-2">
+                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <MathTex tex="[\mathbf{x}]_{\mathcal{B}}" />
+                  </div>
+                  <div
+                    className="mt-0.5 font-mono text-xs font-extrabold"
+                    style={{ color: tbRes.isSingular ? pal.error : pal.secondary }}
+                  >
+                    {tbXInB && !tbRes.isSingular
+                      ? `(${fmtFracText(tbXInB[0])}, ${fmtFracText(tbXInB[1])})ᵀ`
+                      : 'Óskilgreint'}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 px-3 py-2">
+                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <MathTex tex="\mathbf{x} = P[\mathbf{x}]_{\mathcal{B}}" />
+                  </div>
+                  <div
+                    className="mt-0.5 font-mono text-xs font-extrabold"
+                    style={{ color: pal.primary }}
+                  >
+                    ({fmtFracText(tbX[0])}, {fmtFracText(tbX[1])})ᵀ
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 px-3 py-2">
+                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <MathTex tex="T(\mathbf{x}) = B\mathbf{x}" />
+                  </div>
+                  <div
+                    className="mt-0.5 font-mono text-xs font-extrabold"
+                    style={{ color: pal.target }}
+                  >
+                    ({fmtFracText(tbImageX[0])}, {fmtFracText(tbImageX[1])})ᵀ
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 px-3 py-2">
+                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <MathTex tex="[T(\mathbf{x})]_{\mathcal{B}}" />
+                  </div>
+                  <div
+                    className="mt-0.5 font-mono text-xs font-extrabold"
+                    style={{ color: tbRes.isSingular ? pal.error : pal.tertiary }}
+                  >
+                    {tbImageInB && !tbRes.isSingular
+                      ? `(${fmtFracText(tbImageInB[0])}, ${fmtFracText(tbImageInB[1])})ᵀ`
+                      : 'Óskilgreint'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* RIGHT COLUMN (5/12): Commutative Square + [T]_B Formula + Editable Inputs */}
+            <div className="lg:col-span-5 space-y-3 lg:max-h-[640px] lg:overflow-y-auto pr-0.5">
+              {/* Commutative Square SVG */}
+              <section className="rounded-xl border border-indigo-500/30 bg-white dark:bg-slate-900/90 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-indigo-700 dark:text-indigo-300">
+                    Víxlferningur: <MathTex tex="[T]_{\mathcal{B}} = P^{-1} B P" />
+                  </span>
+                  {tbRes.isDiagonal && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      Hornalínufylki ✓
+                    </span>
+                  )}
+                </div>
+
+                <svg
+                  viewBox="0 0 360 155"
+                  className="w-full h-auto rounded-lg bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800"
+                  role="img"
+                  aria-label="Víxlferningur fyrir [T]_B = P^-1 B P"
+                >
+                  <defs>
+                    <marker
+                      id="tbArrowMuted"
+                      markerWidth="7"
+                      markerHeight="7"
+                      refX="6"
+                      refY="3.5"
+                      orient="auto"
+                    >
+                      <path d="M0,0 L7,3.5 L0,7 z" fill={dark ? '#64748b' : '#475569'} />
+                    </marker>
+                    <marker
+                      id="tbArrowActive"
+                      markerWidth="8"
+                      markerHeight="8"
+                      refX="6.5"
+                      refY="4"
+                      orient="auto"
+                    >
+                      <path d="M0,0 L8,4 L0,8 z" fill={pal.target} />
+                    </marker>
+                  </defs>
+
+                  {/* Top direct arrow: [x]_B -> [T(x)]_B */}
+                  <line
+                    x1="126"
+                    y1="30"
+                    x2="230"
+                    y2="30"
+                    stroke={tbStep === null ? pal.primary : dark ? '#64748b' : '#475569'}
+                    strokeWidth={tbStep === null ? 2.5 : 1.6}
+                    strokeDasharray={tbStep === null ? undefined : '4 3'}
+                    markerEnd="url(#tbArrowMuted)"
+                  />
+                  <text
+                    x="180"
+                    y="21"
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="700"
+                    fill={pal.primary}
+                  >
+                    [T]_B = P⁻¹ B P
+                  </text>
+
+                  {/* Left vertical arrow: [x]_B -> x (P) */}
+                  <line
+                    x1="72"
+                    y1="50"
+                    x2="72"
+                    y2="102"
+                    stroke={tbStep === 1 ? pal.target : dark ? '#64748b' : '#475569'}
+                    strokeWidth={tbStep === 1 ? 2.8 : 1.8}
+                    markerEnd={
+                      tbStep === 1 ? 'url(#tbArrowActive)' : 'url(#tbArrowMuted)'
+                    }
+                  />
+                  <text
+                    x="57"
+                    y="80"
+                    textAnchor="end"
+                    fontSize="11"
+                    fontWeight="700"
+                    fill={tbStep === 1 ? pal.target : pal.secondary}
+                  >
+                    1. P
+                  </text>
+
+                  {/* Bottom horizontal arrow: x -> Bx (B) */}
+                  <line
+                    x1="126"
+                    y1="123"
+                    x2="230"
+                    y2="123"
+                    stroke={tbStep === 2 ? pal.target : dark ? '#64748b' : '#475569'}
+                    strokeWidth={tbStep === 2 ? 2.8 : 1.8}
+                    markerEnd={
+                      tbStep === 2 ? 'url(#tbArrowActive)' : 'url(#tbArrowMuted)'
+                    }
+                  />
+                  <text
+                    x="180"
+                    y="114"
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="700"
+                    fill={tbStep === 2 ? pal.target : pal.primary}
+                  >
+                    2. B
+                  </text>
+
+                  {/* Right vertical arrow: Bx -> [T(x)]_B (P^-1) */}
+                  <line
+                    x1="288"
+                    y1="104"
+                    x2="288"
+                    y2="52"
+                    stroke={tbStep === 3 ? pal.target : dark ? '#64748b' : '#475569'}
+                    strokeWidth={tbStep === 3 ? 2.8 : 1.8}
+                    markerEnd={
+                      tbStep === 3 ? 'url(#tbArrowActive)' : 'url(#tbArrowMuted)'
+                    }
+                  />
+                  <text
+                    x="302"
+                    y="80"
+                    textAnchor="start"
+                    fontSize="11"
+                    fontWeight="700"
+                    fill={tbStep === 3 ? pal.target : pal.tertiary}
+                  >
+                    3. P⁻¹
+                  </text>
+
+                  {/* Top-Left Node: [x]_B */}
+                  <rect
+                    x="20"
+                    y="14"
+                    width="104"
+                    height="32"
+                    rx="8"
+                    fill={dark ? '#0f172a' : '#ffffff'}
+                    stroke={tbStep === 1 ? pal.target : pal.secondary}
+                    strokeWidth={tbStep === 1 ? 2.3 : 1.5}
+                  />
+                  <text
+                    x="72"
+                    y="34"
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="700"
+                    fill={dark ? '#f8fafc' : '#0f172a'}
+                  >
+                    [x]_B
+                  </text>
+
+                  {/* Top-Right Node: [T(x)]_B */}
+                  <rect
+                    x="236"
+                    y="14"
+                    width="104"
+                    height="32"
+                    rx="8"
+                    fill={dark ? '#0f172a' : '#ffffff'}
+                    stroke={tbStep === 3 ? pal.target : pal.tertiary}
+                    strokeWidth={tbStep === 3 ? 2.3 : 1.5}
+                  />
+                  <text
+                    x="288"
+                    y="34"
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="700"
+                    fill={dark ? '#f8fafc' : '#0f172a'}
+                  >
+                    [T(x)]_B
+                  </text>
+
+                  {/* Bottom-Left Node: x */}
+                  <rect
+                    x="20"
+                    y="107"
+                    width="104"
+                    height="32"
+                    rx="8"
+                    fill={dark ? '#0f172a' : '#ffffff'}
+                    stroke={tbStep === 1 || tbStep === 2 ? pal.target : pal.primary}
+                    strokeWidth={tbStep === 1 || tbStep === 2 ? 2.3 : 1.5}
+                  />
+                  <text
+                    x="72"
+                    y="127"
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="700"
+                    fill={dark ? '#f8fafc' : '#0f172a'}
+                  >
+                    x (í E)
+                  </text>
+
+                  {/* Bottom-Right Node: Bx */}
+                  <rect
+                    x="236"
+                    y="107"
+                    width="104"
+                    height="32"
+                    rx="8"
+                    fill={dark ? '#0f172a' : '#ffffff'}
+                    stroke={tbStep === 2 || tbStep === 3 ? pal.target : pal.target}
+                    strokeWidth={tbStep === 2 || tbStep === 3 ? 2.3 : 1.5}
+                  />
+                  <text
+                    x="288"
+                    y="127"
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="700"
+                    fill={dark ? '#f8fafc' : '#0f172a'}
+                  >
+                    T(x) = Bx
+                  </text>
+                </svg>
+
+                <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-300">
+                  {tbStepCaption}
+                </p>
+              </section>
+
+              {/* Live [T]_B = P^{-1} B P Formula & Verification Card */}
+              <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-3.5 space-y-2.5 text-xs">
+                <div className="font-extrabold text-slate-800 dark:text-slate-100">
+                  Útreikningur: <MathTex tex="[T]_{\mathcal{B}} = P^{-1} B P" />
+                </div>
+
+                {tbRes.PInv && tbRes.TB ? (
+                  <div className="space-y-2 overflow-x-auto">
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-2">
+                      <MathTex
+                        tex={`P = ${texMatFrac(tbRes.P)}, \\quad B = ${texMatFrac(matB)}, \\quad P^{-1} = ${texMatFrac(tbRes.PInv)}`}
+                        block
+                      />
+                    </div>
+                    <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/[0.07] p-2 space-y-1">
+                      <MathTex
+                        tex={`[T]_{\\mathcal{B}} = P^{-1} B P = ${texMatFrac(tbRes.TB)}`}
+                        block
+                      />
+                      {tbXInB && tbImageInB && (
+                        <MathTex
+                          tex={`[T]_{\\mathcal{B}}[\\mathbf{x}]_{\\mathcal{B}} = ${texMatFrac(tbRes.TB)}${texColFrac(tbXInB)} = ${texColFrac(tbImageInB)} = [T(\\mathbf{x})]_{\\mathcal{B}} \\;\\checkmark`}
+                          block
+                        />
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-rose-500">
+                    Grunnur <MathTex tex="\mathcal{B}" /> er línulega háður (<MathTex tex="\det P = 0" />).
+                  </p>
+                )}
+
+                <div
+                  className={`rounded-lg border px-2.5 py-2 text-[11px] leading-relaxed ${
+                    tbRes.isDiagonal
+                      ? 'border-emerald-500/45 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200'
+                      : 'border-indigo-500/30 bg-indigo-500/[0.06] text-indigo-900 dark:text-indigo-200'
+                  }`}
+                >
+                  <MathText
+                    text={
+                      tbRes.isDiagonal
+                        ? '✓ **Hornalínufylki komið!** Þegar dálkar $P$ eru eiginvigrar $B$ verður $[T]_{\\mathcal{B}}$ einfalt hornalínufylki $D$ (sjá Módúl 4).'
+                        : '**Brú í Módúl 4:** Þegar dálkar $P$ eru eiginvigrar $B$ verður $[T]_{\\mathcal{B}}$ einfalt hornalínufylki $D$!'
+                    }
+                  />
+                </div>
+              </section>
+
+              {/* Editable Basis B, Matrix B & Vector x */}
+              <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 p-3.5 space-y-2 text-xs">
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-[11px]" style={{ color: pal.secondary }}>
+                      Grunnur <MathTex tex="\mathcal{B} = \{\mathbf{b}_1, \mathbf{b}_2\}" /> (dálkar <MathTex tex="P" />)
+                    </span>
+                    <span className={`font-mono text-[10px] font-bold ${tbRes.isSingular ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                      det P = {fmtFracText(tbRes.detP)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1">
+                      <span className="font-mono text-[11px] text-slate-500">b₁=</span>
+                      <NumericCell
+                        value={tbB1[0]}
+                        ariaLabel="tb b1 x"
+                        onCommit={(v) => {
+                          setTbPresetId('custom');
+                          setTbB1([v, tbB1[1]]);
+                        }}
+                      />
+                      <NumericCell
+                        value={tbB1[1]}
+                        ariaLabel="tb b1 y"
+                        onCommit={(v) => {
+                          setTbPresetId('custom');
+                          setTbB1([tbB1[0], v]);
+                        }}
+                      />
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className="font-mono text-[11px] text-slate-500">b₂=</span>
+                      <NumericCell
+                        value={tbB2[0]}
+                        ariaLabel="tb b2 x"
+                        onCommit={(v) => {
+                          setTbPresetId('custom');
+                          setTbB2([v, tbB2[1]]);
+                        }}
+                      />
+                      <NumericCell
+                        value={tbB2[1]}
+                        ariaLabel="tb b2 y"
+                        onCommit={(v) => {
+                          setTbPresetId('custom');
+                          setTbB2([tbB2[0], v]);
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 space-y-1.5">
+                  <div className="font-bold text-[11px] text-indigo-600 dark:text-indigo-400">
+                    Vörpunarfylki <MathTex tex="B" /> (<MathTex tex="T(\mathbf{x}) = B\mathbf{x}" />)
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 max-w-[140px]">
+                    <NumericCell
+                      value={matB[0][0]}
+                      ariaLabel="B 11"
+                      onCommit={(v) => {
+                        setTbPresetId('custom');
+                        setMatB([[v, matB[0][1]], [...matB[1]]]);
+                      }}
+                    />
+                    <NumericCell
+                      value={matB[0][1]}
+                      ariaLabel="B 12"
+                      onCommit={(v) => {
+                        setTbPresetId('custom');
+                        setMatB([[matB[0][0], v], [...matB[1]]]);
+                      }}
+                    />
+                    <NumericCell
+                      value={matB[1][0]}
+                      ariaLabel="B 21"
+                      onCommit={(v) => {
+                        setTbPresetId('custom');
+                        setMatB([[...matB[0]], [v, matB[1][1]]]);
+                      }}
+                    />
+                    <NumericCell
+                      value={matB[1][1]}
+                      ariaLabel="B 22"
+                      onCommit={(v) => {
+                        setTbPresetId('custom');
+                        setMatB([[...matB[0]], [matB[1][0], v]]);
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-2 flex items-center justify-between gap-2">
+                  <span className="font-bold text-[11px]" style={{ color: pal.primary }}>
+                    Inntaksvigur <MathTex tex="\mathbf{x} = (x_1, x_2)" />
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <NumericCell
+                      value={tbX[0]}
+                      ariaLabel="tb x1"
+                      onCommit={(v) => setTbX([v, tbX[1]])}
+                    />
+                    <NumericCell
+                      value={tbX[1]}
+                      ariaLabel="tb x2"
+                      onCommit={(v) => setTbX([tbX[0], v])}
+                    />
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* ==========================================
+           MODE A: VECTOR COORDINATE CHANGES (B <-> E <-> C)
+           ========================================== */
+        <>
+          {(isBSingular || isCSingular) && (
         <div className="rounded-xl border border-rose-500/60 bg-rose-500/15 px-3.5 py-2.5 flex items-center gap-2.5 text-xs font-bold text-rose-800 dark:text-rose-200">
           <AlertTriangle className="h-4 w-4 shrink-0 text-rose-500" />
           <span>
@@ -1028,7 +1884,7 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
                       value={b1[0]}
                       ariaLabel="b1 x"
                       onCommit={(v) => {
-                        onPresetChange('custom');
+                        setCobPresetId('custom');
                         setB1([v, b1[1]]);
                       }}
                     />
@@ -1036,7 +1892,7 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
                       value={b1[1]}
                       ariaLabel="b1 y"
                       onCommit={(v) => {
-                        onPresetChange('custom');
+                        setCobPresetId('custom');
                         setB1([b1[0], v]);
                       }}
                     />
@@ -1047,7 +1903,7 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
                       value={b2[0]}
                       ariaLabel="b2 x"
                       onCommit={(v) => {
-                        onPresetChange('custom');
+                        setCobPresetId('custom');
                         setB2([v, b2[1]]);
                       }}
                     />
@@ -1055,7 +1911,7 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
                       value={b2[1]}
                       ariaLabel="b2 y"
                       onCommit={(v) => {
-                        onPresetChange('custom');
+                        setCobPresetId('custom');
                         setB2([b2[0], v]);
                       }}
                     />
@@ -1087,7 +1943,7 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
                       value={c1[0]}
                       ariaLabel="c1 x"
                       onCommit={(v) => {
-                        onPresetChange('custom');
+                        setCobPresetId('custom');
                         setC1([v, c1[1]]);
                       }}
                     />
@@ -1095,7 +1951,7 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
                       value={c1[1]}
                       ariaLabel="c1 y"
                       onCommit={(v) => {
-                        onPresetChange('custom');
+                        setCobPresetId('custom');
                         setC1([c1[0], v]);
                       }}
                     />
@@ -1106,7 +1962,7 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
                       value={c2[0]}
                       ariaLabel="c2 x"
                       onCommit={(v) => {
-                        onPresetChange('custom');
+                        setCobPresetId('custom');
                         setC2([v, c2[1]]);
                       }}
                     />
@@ -1114,7 +1970,7 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
                       value={c2[1]}
                       ariaLabel="c2 y"
                       onCommit={(v) => {
-                        onPresetChange('custom');
+                        setCobPresetId('custom');
                         setC2([c2[0], v]);
                       }}
                     />
@@ -1263,6 +2119,8 @@ export const ChangeOfBasisStudio: React.FC<ChangeOfBasisStudioProps> = ({
           </section>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };
